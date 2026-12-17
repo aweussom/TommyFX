@@ -79,6 +79,4 @@ private:
     std::array<float, 5> fade_ {}; // eq, comp, mod, delay, reverb: 0 off, 1 on, between while switching
     std::array<float, kChunk> wetL_ {}, wetR_ {};
     double rate_ = 48000;
-    int quiet_ = 0;  // samples the draining reverb has been silent
-    int drain_ = 0;              // samples of silence still to feed a reverb switched off
 };

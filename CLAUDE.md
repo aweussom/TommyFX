@@ -8,7 +8,7 @@
   `source/Reverb.h`, not into their files. They all define the same global names: each is compiled with `createEffectInstance` renamed
   (`CMakeLists.txt`), and the classes are made only through `source/Airwindows.h`.
 - Their objects are large: on the heap, and made in `prepareToPlay`, never on the audio thread. A change of reverb type uses the instance made
-  for it; a reverb switched off is fed silence until it is quiet, so it starts empty.
+  for it, which glides in over 50 ms; one left behind, or switched off, is fed silence until it is quiet, so it starts empty.
 - A section switched on or off fades over 20 ms; one switched on starts empty. A test looks for clicks.
 - Nothing is allocated, locked or printed on the audio thread.
 - `source/Eq.h` is for TommyMaster too (`../../common/TODO.md`).

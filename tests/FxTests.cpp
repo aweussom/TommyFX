@@ -333,6 +333,35 @@ TEST_CASE ("Switching a section on or off fades, so it never clicks")
     }
 }
 
+TEST_CASE ("A change of reverb type glides, and the last one dies away unheard")
+{
+    const double rate = 48000;
+    PluginProcessor p;
+    set (p, ids::verbOn, 1);
+    set (p, ids::verbMix, 100);
+    set (p, ids::verbLength, 60);
+    p.prepareToPlay (rate, 256);
+    Out o;
+    for (const float type : { 0.0f, 2.0f, 5.0f, 2.0f })
+    {
+        set (p, ids::verbType, type);
+        const auto part = run (p, rate, 0.5, sine (1000));
+        o.l.insert (o.l.end(), part.l.begin(), part.l.end());
+    }
+    double worst = 0;
+    for (size_t i = 2; i < o.l.size(); ++i)
+        worst = std::max (worst, std::abs (double (o.l[i]) - 2 * o.l[i - 1] + o.l[i - 2]));
+    CHECK (worst < 0.05);
+    // the halls left behind drain while Verbity plays on; then each is empty when chosen again
+    run (p, rate, 30, [] (int, double) { return std::pair { 0.0f, 0.0f }; });
+    for (const float type : { 0.0f, 5.0f })
+    {
+        set (p, ids::verbType, type);
+        const auto quiet = run (p, rate, 0.2, [] (int, double) { return std::pair { 0.0f, 0.0f }; });
+        CHECK (db (quiet.l, 0.06, 0.2, rate) < -100);
+    }
+}
+
 TEST_CASE ("The state comes back")
 {
     PluginProcessor p, q;

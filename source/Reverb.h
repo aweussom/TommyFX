@@ -47,9 +47,14 @@ public:
         size_ = int (kLongestPreDelay * rate) + 4;
         for (auto& l : line_)
             l.assign (size_t (size_), 0.0f);
-        for (auto& w : wet_)
-            w.assign (size_t (std::max (1, block)), 0.0f);
+        for (auto* buffers : { &in_, &wet_, &old_, &idle_ })
+            for (auto& w : *buffers)
+                w.assign (size_t (std::max (1, block)), 0.0f);
         at_ = 0;
+        active_ = previous_ = -1;
+        draining_ = {};
+        quiet_ = {};
+        cleared_ = true;
         lowCut_.clear();
         tone_.clear();
         made_ = {};
@@ -72,50 +77,113 @@ public:
         s_ = s;
     }
 
-    /** Adds the hall to what comes in. n is at most the block given to prepare. */
+    /** Adds the hall to what comes in. n is at most the block given to prepare. A new type takes over from the last in kFade seconds, and the
+        last then dies away unheard. */
     void process (float* l, float* r, int n)
     {
-        auto& v = *verbs_[size_t (std::clamp (s_.type, 0, int (verbs_.size()) - 1))];
+        const int type = std::clamp (s_.type, 0, int (verbs_.size()) - 1);
+        if (type != active_)
+        {
+            if (active_ >= 0 && previous_ < 0)
+                previous_ = active_, xf_ = 0;
+            else if (active_ >= 0) // a third while the second still fades in: the second goes quiet
+                draining_[size_t (active_)] = true, quiet_[size_t (active_)] = 0;
+            active_ = type;
+            draining_[size_t (type)] = false;
+        }
+        cleared_ = false;
         const int pre = int (std::clamp (s_.preDelay, 0.0, kLongestPreDelay) * rate_);
-        float* wl = wet_[0].data();
-        float* wr = wet_[1].data();
         for (int i = 0; i < n; ++i)
         {
             line_[0][size_t (at_)] = float (lowCut_.run (0, l[i]));
             line_[1][size_t (at_)] = float (lowCut_.run (1, r[i]));
             const int from = at_ - pre < 0 ? at_ - pre + size_ : at_ - pre;
-            wl[i] = line_[0][size_t (from)];
-            wr[i] = line_[1][size_t (from)];
+            in_[0][size_t (i)] = line_[0][size_t (from)];
+            in_[1][size_t (i)] = line_[1][size_t (from)];
             at_ = at_ + 1 == size_ ? 0 : at_ + 1;
         }
-        float* io[2] { wl, wr };
-        v.processReplacing (io, io, n);
-        const double mix = std::clamp (s_.mix, 0.0, 1.0) * kTable[size_t (std::clamp (s_.type, 0, int (kTable.size()) - 1))].gain;
+        hall (active_, wet_, n);
+        if (previous_ >= 0)
+        {
+            hall (previous_, old_, n);
+            const float step = float (1 / (kFade * rate_));
+            for (int i = 0; i < n; ++i)
+            {
+                xf_ = std::min (1.0f, xf_ + step);
+                for (size_t c = 0; c < 2; ++c)
+                    wet_[c][size_t (i)] = old_[c][size_t (i)] + xf_ * (wet_[c][size_t (i)] - old_[c][size_t (i)]);
+            }
+            if (xf_ >= 1)
+            {
+                draining_[size_t (previous_)] = true, quiet_[size_t (previous_)] = 0;
+                previous_ = -1;
+            }
+        }
+        const double mix = std::clamp (s_.mix, 0.0, 1.0);
         for (int i = 0; i < n; ++i)
         {
-            l[i] = float (l[i] + mix * tone_.run (0, wl[i]));
-            r[i] = float (r[i] + mix * tone_.run (1, wr[i]));
+            l[i] = float (l[i] + mix * tone_.run (0, wet_[0][size_t (i)]));
+            r[i] = float (r[i] + mix * tone_.run (1, wet_[1][size_t (i)]));
         }
+        drainOthers (n);
     }
 
-    /** Feeds the hall silence and throws away what comes out, so a hall switched off dies away unheard. Out: the loudest of what came out. */
-    float drain (int n)
+    /** The reverb is off: what still rings is fed silence until it is quiet, unheard, so it starts empty when switched on. */
+    void idle (int n)
     {
-        std::fill (wet_[0].begin(), wet_[0].begin() + n, 0.0f);
-        std::fill (wet_[1].begin(), wet_[1].begin() + n, 0.0f);
-        std::fill (line_[0].begin(), line_[0].end(), 0.0f);
-        std::fill (line_[1].begin(), line_[1].end(), 0.0f);
-        lowCut_.clear(); // or what they hold of the sound before would click into the hall when it is switched on
-        tone_.clear();
-        float* io[2] { wet_[0].data(), wet_[1].data() };
-        verbs_[size_t (std::clamp (s_.type, 0, int (verbs_.size()) - 1))]->processReplacing (io, io, n);
-        float peak = 0;
-        for (int i = 0; i < n; ++i)
-            peak = std::max ({ peak, std::abs (wet_[0][size_t (i)]), std::abs (wet_[1][size_t (i)]) });
-        return peak;
+        for (const int t : { active_, previous_ })
+            if (t >= 0)
+                draining_[size_t (t)] = true, quiet_[size_t (t)] = 0;
+        active_ = previous_ = -1;
+        if (!cleared_)
+        {
+            // what the filters and the pre-delay hold of the sound before would come out when it is switched on: a click into the hall
+            for (auto& line : line_)
+                std::fill (line.begin(), line.end(), 0.0f);
+            lowCut_.clear();
+            tone_.clear();
+            cleared_ = true;
+        }
+        drainOthers (n);
     }
+    /** Something still rings, or is to be drained. */
+    bool busy() const { return active_ >= 0 || std::find (draining_.begin(), draining_.end(), true) != draining_.end(); }
 
 private:
+    static constexpr double kFade = 0.05; // seconds from one type to the next
+
+    /** One hall over in_, into out, at its level. */
+    void hall (int type, std::array<std::vector<float>, 2>& out, int n)
+    {
+        std::copy (in_[0].begin(), in_[0].begin() + n, out[0].begin());
+        std::copy (in_[1].begin(), in_[1].begin() + n, out[1].begin());
+        float* io[2] { out[0].data(), out[1].data() };
+        verbs_[size_t (type)]->processReplacing (io, io, n);
+        const float gain = float (kTable[size_t (type)].gain);
+        for (auto& c : out)
+            for (int i = 0; i < n; ++i)
+                c[size_t (i)] *= gain;
+    }
+    /** Every hall to be drained, but not heard, gets silence; a second of silence out of it and it is empty. */
+    void drainOthers (int n)
+    {
+        for (int t = 0; t < int (verbs_.size()); ++t)
+            if (draining_[size_t (t)] && t != active_ && t != previous_)
+            {
+                for (auto& c : idle_)
+                    std::fill (c.begin(), c.begin() + n, 0.0f);
+                float* io[2] { idle_[0].data(), idle_[1].data() };
+                verbs_[size_t (t)]->processReplacing (io, io, n);
+                float peak = 0;
+                for (const auto& c : idle_)
+                    for (int i = 0; i < n; ++i)
+                        peak = std::max (peak, std::abs (c[size_t (i)]));
+                quiet_[size_t (t)] = peak < 1e-7f ? quiet_[size_t (t)] + n : 0;
+                if (quiet_[size_t (t)] > int (rate_))
+                    draining_[size_t (t)] = false;
+            }
+    }
+
     struct Table
     {
         int count, length;            // the number of parameters, and which is the length
@@ -151,7 +219,12 @@ private:
     double rate_ = 48000;
     int size_ = 1, at_ = 0;
     std::array<std::unique_ptr<AudioEffect>, 7> verbs_;
-    std::array<std::vector<float>, 2> line_, wet_;
+    std::array<std::vector<float>, 2> line_, in_, wet_, old_, idle_;
+    int active_ = -1, previous_ = -1; // the type heard, and the one it takes over from
+    float xf_ = 1;
+    std::array<bool, 7> draining_ {};
+    std::array<int, 7> quiet_ {};
+    bool cleared_ = true;
     Biquad lowCut_, tone_;
 };
 } // namespace fx

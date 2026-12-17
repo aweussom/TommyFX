@@ -6,7 +6,6 @@
 namespace
 {
 constexpr double kFadeSeconds = 0.02; // a section switched on or off fades in or out, so it never clicks
-constexpr double kDrainSeconds = 120; // a reverb switched off is fed silence until it is quiet, at most this long, so it starts empty when switched on
 
 juce::AudioProcessorValueTreeState::ParameterLayout layout()
 {
@@ -97,7 +96,6 @@ void PluginProcessor::prepareToPlay (double rate, int)
     out_.setCurrentAndTargetValue (out_.getTargetValue());
     for (size_t s = 0; s < fade_.size(); ++s)
         fade_[s] = on (std::array { ids::eqOn, ids::compOn, ids::modOn, ids::delayOn, ids::verbOn }[s]) ? 1.0f : 0.0f;
-    drain_ = 0;
 }
 
 void PluginProcessor::apply (double bpm)
@@ -145,7 +143,6 @@ void PluginProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
                     case 0: eq_.clear(); break;
                     case 2: mod_.clear(); break;
                     case 3: delay_.clear(); break;
-                    case 4: drain_ = 0; break;
                     default: break;
                 }
             if (f == 1 && now[s])
@@ -161,15 +158,10 @@ void PluginProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
                     l[i] += f * (wetL_[size_t (i)] - l[i]);
                     r[i] += f * (wetR_[size_t (i)] - r[i]);
                 }
-                if (s == 4 && f == 0)
-                    drain_ = int (kDrainSeconds * rate_), quiet_ = 0;
             }
         }
-        if (fade_[4] == 0 && drain_ > 0)
-        {
-            quiet_ = verb_.drain (m) < 1e-7f ? quiet_ + m : 0;
-            drain_ = quiet_ > int (rate_) ? 0 : drain_ - m; // a second of silence: empty
-        }
+        if (fade_[4] == 0 && verb_.busy())
+            verb_.idle (m);
         for (int i = 0; i < m; ++i)
         {
             const float g = out_.getNextValue();
