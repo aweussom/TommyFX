@@ -1,0 +1,39 @@
+# TommyFX
+
+Effects for one track as a VST3 for Windows 11: equalizer, compressor, modulation, delay and reverb, in that order. GPL-3.0-or-later.
+The reverbs and the compressor are Airwindows' (MIT), built in, so there is nothing else to install.
+
+| Section | What |
+|---|---|
+| Equalizer | low cut, low shelf, a bell (around 3 kHz it is presence) and a high shelf |
+| Compressor | Airwindows ButterComp2: amount, and mix for parallel compression |
+| Modulation | chorus, flanger, phaser, tremolo, auto-pan, or a wah that opens with the level |
+| Delay | a note value at the song's tempo (from the host; 120 bpm without one) or milliseconds; each repeat darker; ping-pong |
+| Reverb | Cathedral, Guitar Hall, Verbity, Plate 140, Plate 240, Plate A, Wood Room; length, pre-delay, tone, low cut, level |
+
+- Every section is off in a new copy, and then the sound goes through untouched, bit for bit.
+- **Delay** and **reverb** add to the sound; their **Level** is how loud the echoes or the hall are, and the sound itself stays. Put TommyFX on
+  the track itself, not on a send.
+- **The reverb's low cut** starts at 200 Hz, so a bass drum stays out of the hall.
+- The seven halls are evened out to about the same loudness at the same Level (within 1.5 dB at 40 % length).
+
+Load, everything on: 1.4 to 1.9 % of one core (Ryzen 9 5950X, 48 kHz, blocks of 256, 2026-12-18).
+
+## Installing
+
+The plug-in is the folder `TommyFX.vst3`, with everything inside. `build.ps1 <folder> -Install` copies it to
+`%LOCALAPPDATA%\Programs\Common\VST3`. For another PC, copy the whole folder to the same place there.
+
+## Building
+
+The folder belongs in `instruments/effects/`, beside `instruments/common`, whose build script, look and fonts it uses. From `instruments/`:
+
+```
+pwsh -File common\build.ps1 effects\TommyFX -Test
+```
+
+`source/` is ours: `Eq.h`, `Modulation.h`, `Delay.h`, `Reverb.h` and the plug-in. `engine/airwindows/` is Airwindows' code, `engine/shim/` the
+stand-in for the VST 2 header it is written against. `build\Tests.exe "[.cpu]"` measures the load, `"[.snapshot]"` draws the panel (`TOMMY_OUT`),
+`"[.file]"` sends a WAV through it.
+
+Open work: `TODO.md`. Tried and dropped: `TODONT.md`. Credits: `CREDITS.md`.

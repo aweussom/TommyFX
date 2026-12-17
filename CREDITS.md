@@ -1,0 +1,11 @@
+# TommyFX: credits and licences
+
+TommyFX as a whole is under the GNU General Public License, version 3 or later (`LICENSE`). The files keep their own notices.
+
+- **Reverbs and compressor** (`engine/airwindows/`): [Airwindows](https://github.com/airwindows/airwindows) by Chris Johnson, MIT
+  (`engine/airwindows/LICENSE`), commit `6d87013`: kCathedral5, kGuitarHall2, Verbity2, kPlate140, kPlate240, kPlateA, kWoodRoom and ButterComp2,
+  their WinVST sources. Unchanged, except in `ButterComp2Proc.cpp`: its two noise counters are `thread_local`, so two copies of the plug-in on
+  two threads do not share them.
+- **Equalizer, modulation, delay, the shim and the plug-in**: ours. The filters are Robert Bristow-Johnson's (Audio EQ Cookbook).
+- Look: [ToneWerk](https://github.com/Michi71/ToneWerk) by Michi71 (GPL-3.0-or-later). Framework: [JUCE](https://juce.com) (AGPLv3). Font:
+  [Inter](https://github.com/rsms/inter) by Rasmus Andersson (SIL Open Font License 1.1).

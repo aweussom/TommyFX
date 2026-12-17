@@ -1,0 +1,14 @@
+# TommyFX: rules
+
+- Windows 11 and VST3 only. The panel is plain, drawn JUCE controls.
+- Saved in projects, so never renamed or reordered: the parameter ids in `source/PluginProcessor.h`, the items of every list (modulation types,
+  delay notes, reverb types: new ones at the end), the plug-in code `TmFx`.
+- Off is off: with every section off the sound goes through bit for bit (a test). A new copy has every section off.
+- `engine/airwindows/` is Airwindows' code, copied as it is; the one change is in `CREDITS.md`. Settings that choose a sound go in the table in
+  `source/Reverb.h`, not into their files. They all define the same global names: each is compiled with `createEffectInstance` renamed
+  (`CMakeLists.txt`), and the classes are made only through `source/Airwindows.h`.
+- Their objects are large: on the heap, and made in `prepareToPlay`, never on the audio thread. A change of reverb type uses the instance made
+  for it; a reverb switched off is fed silence until it is quiet, so it starts empty.
+- Nothing is allocated, locked or printed on the audio thread.
+- `source/Eq.h` is for TommyMaster too (`../../common/TODO.md`).
+- The tests open no sound card: `common/build.ps1 effects/TommyFX -Test`.

@@ -1,0 +1,82 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include "Airwindows.h"
+#include "Delay.h"
+#include "Eq.h"
+#include "Modulation.h"
+#include "Reverb.h"
+
+#include <juce_audio_utils/juce_audio_utils.h>
+
+namespace ids
+{
+// saved in projects: never renamed, new ones at the end
+inline constexpr const char *eqOn = "eq_on", *eqLowCut = "eq_low_cut", *eqLowHz = "eq_low_hz", *eqLowDb = "eq_low_db", *eqMidHz = "eq_mid_hz",
+                            *eqMidDb = "eq_mid_db", *eqMidQ = "eq_mid_q", *eqHighHz = "eq_high_hz", *eqHighDb = "eq_high_db",
+                            *compOn = "comp_on", *compAmount = "comp_amount", *compMix = "comp_mix",
+                            *modOn = "mod_on", *modType = "mod_type", *modRate = "mod_rate", *modDepth = "mod_depth", *modFeedback = "mod_feedback", *modMix = "mod_mix",
+                            *delayOn = "delay_on", *delayNote = "delay_note", *delayMs = "delay_ms", *delayFeedback = "delay_feedback", *delayTone = "delay_tone",
+                            *delayPingPong = "delay_ping_pong", *delayMix = "delay_mix",
+                            *verbOn = "verb_on", *verbType = "verb_type", *verbLength = "verb_length", *verbPreDelay = "verb_pre_delay", *verbTone = "verb_tone",
+                            *verbLowCut = "verb_low_cut", *verbMix = "verb_mix",
+                            *output = "output";
+inline constexpr std::array all { eqOn, eqLowCut, eqLowHz, eqLowDb, eqMidHz, eqMidDb, eqMidQ, eqHighHz, eqHighDb, compOn, compAmount, compMix, modOn, modType,
+    modRate, modDepth, modFeedback, modMix, delayOn, delayNote, delayMs, delayFeedback, delayTone, delayPingPong, delayMix, verbOn, verbType, verbLength,
+    verbPreDelay, verbTone, verbLowCut, verbMix, output };
+} // namespace ids
+
+/** The note values of the delay; "Free" uses the milliseconds. Saved in projects: new ones at the end. */
+inline constexpr const char* kNotes[] { "Free", "1/16", "1/8 triplet", "1/8", "1/8 dotted", "1/4 triplet", "1/4", "1/4 dotted", "1/2", "1/2 dotted", "1/1" };
+inline constexpr double kBeats[] { 0, 0.25, 1.0 / 3, 0.5, 0.75, 2.0 / 3, 1, 1.5, 2, 3, 4 };
+
+class PluginProcessor final : public juce::AudioProcessor
+{
+public:
+    PluginProcessor();
+
+    void prepareToPlay (double rate, int block) override;
+    void releaseResources() override {}
+    bool isBusesLayoutSupported (const BusesLayout&) const override;
+    void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+    using AudioProcessor::processBlock;
+
+    juce::AudioProcessorEditor* createEditor() override;
+    bool hasEditor() const override { return true; }
+    const juce::String getName() const override { return JucePlugin_Name; }
+    bool acceptsMidi() const override { return false; }
+    bool producesMidi() const override { return false; }
+    double getTailLengthSeconds() const override { return 12.0; }
+    int getNumPrograms() override { return 1; }
+    int getCurrentProgram() override { return 0; }
+    void setCurrentProgram (int) override {}
+    const juce::String getProgramName (int) override { return getName(); }
+    void changeProgramName (int, const juce::String&) override {}
+    void getStateInformation (juce::MemoryBlock&) override;
+    void setStateInformation (const void*, int) override;
+
+    juce::AudioProcessorValueTreeState state;
+
+    /** The tempo when the host gives none. */
+    static constexpr double kDefaultBpm = 120;
+    /** Seconds of the delay as it is set, at a tempo. */
+    double delaySeconds (double bpm) const;
+
+private:
+    static constexpr int kChunk = 512; // the Airwindows effects and the reverb's buffers take at most this
+    void apply (double bpm);
+    float get (const char* id) const { return raw_[size_t (std::find (ids::all.begin(), ids::all.end(), id) - ids::all.begin())]->load(); }
+    bool on (const char* id) const { return get (id) > 0.5f; }
+
+    std::array<std::atomic<float>*, ids::all.size()> raw_ {};
+    fx::Eq eq_;
+    std::unique_ptr<AudioEffect> comp_;
+    fx::Modulation mod_;
+    fx::Delay delay_;
+    fx::Reverb verb_;
+    juce::SmoothedValue<float> out_;
+    std::array<bool, 5> was_ {}; // eq, comp, mod, delay, reverb as last block: one switched on starts empty
+    double rate_ = 48000;
+    int quiet_ = 0;  // samples the draining reverb has been silent
+    int drain_ = 0;              // samples of silence still to feed a reverb switched off
+};

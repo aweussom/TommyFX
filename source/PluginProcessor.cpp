@@ -1,0 +1,183 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "PluginProcessor.h"
+
+#include "PluginEditor.h"
+
+namespace
+{
+constexpr double kDrainSeconds = 120; // a reverb switched off is fed silence until it is quiet, at most this long, so it starts empty when switched on
+
+juce::AudioProcessorValueTreeState::ParameterLayout layout()
+{
+    using namespace juce;
+    AudioProcessorValueTreeState::ParameterLayout l;
+    auto number = [&] (const char* id, const char* name, float lo, float hi, float value, const char* unit, int decimals, float centre = 0) {
+        NormalisableRange<float> range (lo, hi);
+        if (centre > 0)
+            range.setSkewForCentre (centre);
+        l.add (std::make_unique<AudioParameterFloat> (ParameterID { id, 1 }, name, range, value,
+            AudioParameterFloatAttributes().withLabel (unit).withStringFromValueFunction (
+                [decimals, unit = String (unit)] (float v, int) { return String (v, decimals) + (unit.isEmpty() ? "" : " " + unit); })));
+    };
+    auto toggle = [&] (const char* id, const char* name, bool value) { l.add (std::make_unique<AudioParameterBool> (ParameterID { id, 1 }, name, value)); };
+    auto choice = [&] (const char* id, const char* name, StringArray items, int value) {
+        l.add (std::make_unique<AudioParameterChoice> (ParameterID { id, 1 }, name, items, value));
+    };
+    toggle (ids::eqOn, "EQ", false);
+    number (ids::eqLowCut, "EQ Low Cut", 20, 500, 20, "Hz", 0, 80);
+    number (ids::eqLowHz, "EQ Low Frequency", 40, 400, 100, "Hz", 0, 120);
+    number (ids::eqLowDb, "EQ Low Gain", -15, 15, 0, "dB", 1);
+    number (ids::eqMidHz, "EQ Mid Frequency", 200, 8000, 1000, "Hz", 0, 1200);
+    number (ids::eqMidDb, "EQ Mid Gain", -15, 15, 0, "dB", 1);
+    number (ids::eqMidQ, "EQ Mid Width", 0.3f, 4, 0.7f, "Q", 2, 1);
+    number (ids::eqHighHz, "EQ High Frequency", 2000, 16000, 8000, "Hz", 0, 6000);
+    number (ids::eqHighDb, "EQ High Gain", -15, 15, 0, "dB", 1);
+    toggle (ids::compOn, "Compressor", false);
+    number (ids::compAmount, "Compressor Amount", 0, 100, 30, "%", 0);
+    number (ids::compMix, "Compressor Mix", 0, 100, 100, "%", 0);
+    toggle (ids::modOn, "Modulation", false);
+    choice (ids::modType, "Modulation Type", { "Chorus", "Flanger", "Phaser", "Tremolo", "Auto-pan", "Wah" }, 0);
+    number (ids::modRate, "Modulation Rate", 0.05f, 10, 0.7f, "Hz", 2, 1);
+    number (ids::modDepth, "Modulation Depth", 0, 100, 45, "%", 0);
+    number (ids::modFeedback, "Modulation Feedback", 0, 95, 0, "%", 0);
+    number (ids::modMix, "Modulation Mix", 0, 100, 100, "%", 0);
+    toggle (ids::delayOn, "Delay", false);
+    choice (ids::delayNote, "Delay Time", StringArray (kNotes, int (std::size (kNotes))), 4);
+    number (ids::delayMs, "Delay Milliseconds", 10, 2000, 375, "ms", 0, 300);
+    number (ids::delayFeedback, "Delay Feedback", 0, 95, 35, "%", 0);
+    number (ids::delayTone, "Delay Tone", 1000, 16000, 5000, "Hz", 0, 4000);
+    toggle (ids::delayPingPong, "Delay Ping-Pong", true);
+    number (ids::delayMix, "Delay Level", 0, 100, 30, "%", 0);
+    toggle (ids::verbOn, "Reverb", false);
+    choice (ids::verbType, "Reverb Type", { "Cathedral", "Guitar Hall", "Verbity", "Plate 140", "Plate 240", "Plate A", "Wood Room" }, 0);
+    number (ids::verbLength, "Reverb Length", 0, 100, 40, "%", 0);
+    number (ids::verbPreDelay, "Reverb Pre-Delay", 0, 250, 0, "ms", 0, 60);
+    number (ids::verbTone, "Reverb Tone", 2000, 20000, 12000, "Hz", 0, 8000);
+    number (ids::verbLowCut, "Reverb Low Cut", 20, 600, 200, "Hz", 0, 150);
+    number (ids::verbMix, "Reverb Level", 0, 100, 25, "%", 0);
+    number (ids::output, "Output", -24, 12, 0, "dB", 1);
+    return l;
+}
+} // namespace
+
+PluginProcessor::PluginProcessor()
+    : AudioProcessor (BusesProperties().withInput ("Input", juce::AudioChannelSet::stereo()).withOutput ("Output", juce::AudioChannelSet::stereo())),
+      state (*this, nullptr, "TommyFX", layout()), comp_ (aw::make_ButterComp2())
+{
+    for (size_t i = 0; i < raw_.size(); ++i)
+        raw_[i] = state.getRawParameterValue (ids::all[i]);
+}
+
+bool PluginProcessor::isBusesLayoutSupported (const BusesLayout& l) const
+{
+    const auto in = l.getMainInputChannelSet();
+    return l.getMainOutputChannelSet() == juce::AudioChannelSet::stereo() && (in == juce::AudioChannelSet::stereo() || in == juce::AudioChannelSet::mono());
+}
+
+double PluginProcessor::delaySeconds (double bpm) const
+{
+    const int note = juce::jlimit (0, int (std::size (kBeats)) - 1, int (std::lround (get (ids::delayNote))));
+    if (note == 0 || bpm <= 0)
+        return 0.001 * get (ids::delayMs);
+    return juce::jmin (fx::Delay::kLongest, kBeats[note] * 60.0 / bpm);
+}
+
+void PluginProcessor::prepareToPlay (double rate, int)
+{
+    rate_ = rate;
+    eq_.prepare (rate);
+    comp_ = aw::make_ButterComp2();
+    comp_->setSampleRate (float (rate));
+    mod_.prepare (rate);
+    delay_.prepare (rate);
+    verb_.prepare (rate, kChunk);
+    out_.reset (rate, 0.02);
+    apply (kDefaultBpm);
+    out_.setCurrentAndTargetValue (out_.getTargetValue());
+    was_ = {};
+}
+
+void PluginProcessor::apply (double bpm)
+{
+    eq_.set ({ get (ids::eqLowCut), get (ids::eqLowHz), get (ids::eqLowDb), get (ids::eqMidHz), get (ids::eqMidDb), get (ids::eqMidQ), get (ids::eqHighHz),
+        get (ids::eqHighDb) });
+    comp_->setParameter (0, 0.01f * get (ids::compAmount));
+    comp_->setParameter (1, 0.5f); // its output: as it is
+    comp_->setParameter (2, 0.01f * get (ids::compMix));
+    mod_.set ({ int (std::lround (get (ids::modType))), get (ids::modRate), 0.01 * get (ids::modDepth), 0.01 * get (ids::modFeedback), 0.01 * get (ids::modMix) });
+    delay_.set ({ delaySeconds (bpm), 0.01 * get (ids::delayFeedback), get (ids::delayTone), 0.01 * get (ids::delayMix), on (ids::delayPingPong) });
+    verb_.set ({ int (std::lround (get (ids::verbType))), 0.01 * get (ids::verbLength), 0.001 * get (ids::verbPreDelay), get (ids::verbTone), get (ids::verbLowCut),
+        0.01 * get (ids::verbMix) });
+    out_.setTargetValue (juce::Decibels::decibelsToGain (get (ids::output)));
+}
+
+void PluginProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
+{
+    juce::ScopedNoDenormals noDenormals;
+    const int n = buffer.getNumSamples();
+    if (getTotalNumInputChannels() < 2)
+        buffer.copyFrom (1, 0, buffer, 0, 0, n);
+    double bpm = kDefaultBpm;
+    if (auto* head = getPlayHead())
+        if (const auto position = head->getPosition())
+            if (const auto b = position->getBpm(); b.hasValue() && *b > 20 && *b < 400)
+                bpm = *b;
+    apply (bpm);
+
+    const std::array<bool, 5> now { on (ids::eqOn), on (ids::compOn), on (ids::modOn), on (ids::delayOn), on (ids::verbOn) };
+    if (now[0] && !was_[0])
+        eq_.clear();
+    if (now[2] && !was_[2])
+        mod_.clear();
+    if (now[3] && !was_[3])
+        delay_.clear();
+    if (now[4] != was_[4] && !now[4])
+        drain_ = int (kDrainSeconds * rate_), quiet_ = 0;
+    was_ = now;
+
+    for (int at = 0; at < n; at += kChunk)
+    {
+        const int m = juce::jmin (kChunk, n - at);
+        float* l = buffer.getWritePointer (0, at);
+        float* r = buffer.getWritePointer (1, at);
+        if (now[0])
+            eq_.process (l, r, m);
+        if (now[1])
+        {
+            float* io[2] { l, r };
+            comp_->processReplacing (io, io, m);
+        }
+        if (now[2])
+            mod_.process (l, r, m);
+        if (now[3])
+            delay_.process (l, r, m);
+        if (now[4])
+            verb_.process (l, r, m);
+        else if (drain_ > 0)
+        {
+            quiet_ = verb_.drain (m) < 1e-7f ? quiet_ + m : 0;
+            drain_ = quiet_ > int (rate_) ? 0 : drain_ - m; // a second of silence: empty
+        }
+        for (int i = 0; i < m; ++i)
+        {
+            const float g = out_.getNextValue();
+            l[i] *= g;
+            r[i] *= g;
+        }
+    }
+}
+
+void PluginProcessor::getStateInformation (juce::MemoryBlock& dest)
+{
+    if (const auto xml = state.copyState().createXml())
+        copyXmlToBinary (*xml, dest);
+}
+
+void PluginProcessor::setStateInformation (const void* data, int size)
+{
+    if (const auto xml = getXmlFromBinary (data, size); xml != nullptr && xml->hasTagName (state.state.getType()))
+        state.replaceState (juce::ValueTree::fromXml (*xml));
+}
+
+juce::AudioProcessorEditor* PluginProcessor::createEditor() { return new PluginEditor (*this); }
+juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new PluginProcessor(); }

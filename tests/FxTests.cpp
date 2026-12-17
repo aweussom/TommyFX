@@ -1,0 +1,351 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include <PluginProcessor.h>
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <random>
+
+namespace
+{
+constexpr double kPi = 3.14159265358979;
+
+void set (PluginProcessor& p, const char* id, float v)
+{
+    auto* q = p.state.getParameter (id);
+    q->setValueNotifyingHost (q->convertTo0to1 (v));
+}
+struct Out
+{
+    std::vector<float> l, r;
+    double load = 0;
+};
+/** Runs a source through, in blocks; the source gives (left, right) for a time. */
+template <class Source>
+Out run (PluginProcessor& p, double rate, double seconds, Source source, int block = 256)
+{
+    Out o;
+    juce::AudioBuffer<float> b (2, block);
+    const int n = int (seconds * rate) / block * block;
+    const auto t0 = juce::Time::getHighResolutionTicks();
+    for (int at = 0; at < n; at += block)
+    {
+        for (int i = 0; i < block; ++i)
+        {
+            const auto [x, y] = source (at + i, rate);
+            b.setSample (0, i, x);
+            b.setSample (1, i, y);
+        }
+        juce::MidiBuffer none;
+        p.processBlock (b, none);
+        o.l.insert (o.l.end(), b.getReadPointer (0), b.getReadPointer (0) + block);
+        o.r.insert (o.r.end(), b.getReadPointer (1), b.getReadPointer (1) + block);
+    }
+    o.load = juce::Time::highResolutionTicksToSeconds (juce::Time::getHighResolutionTicks() - t0) / (n / rate);
+    return o;
+}
+auto sine (double hz, float level = 0.25f)
+{
+    return [=] (int i, double rate) {
+        const float x = level * float (std::sin (2 * kPi * hz * i / rate));
+        return std::pair { x, x };
+    };
+}
+auto impulse()
+{
+    return [] (int i, double) { return std::pair { i == 0 ? 0.5f : 0.0f, i == 0 ? 0.5f : 0.0f }; };
+}
+auto music() // a chord and some noise, like a track
+{
+    auto noise = std::make_shared<std::minstd_rand> (7);
+    return [noise] (int i, double rate) {
+        double x = 0;
+        for (const double f : { 110.0, 220.0, 277.18, 329.63, 440.0, 1760.0 })
+            x += std::sin (2 * kPi * f * i / rate) * 0.04;
+        x += 0.02 * (double ((*noise)()) / double (std::minstd_rand::max()) - 0.5);
+        const float y = float (x * (0.6 + 0.4 * std::sin (2 * kPi * 2 * i / rate)));
+        return std::pair { y, y * 0.9f };
+    };
+}
+double db (const std::vector<float>& x, double from, double to, double rate)
+{
+    double s = 0;
+    const auto a = size_t (from * rate), b = std::min (x.size(), size_t (to * rate));
+    for (auto i = a; i < b; ++i)
+        s += double (x[i]) * x[i];
+    return 10 * std::log10 (s / double (std::max<size_t> (1, b - a)) + 1e-30);
+}
+bool finite (const Out& o)
+{
+    for (const auto* v : { &o.l, &o.r })
+        for (const float x : *v)
+            if (!std::isfinite (x) || std::abs (x) > 20)
+                return false;
+    return true;
+}
+/** The time the energy of what is left falls from -5 to -25 dB, times three: T60 from T20. */
+double t60 (const std::vector<float>& x, double rate, size_t from)
+{
+    std::vector<double> e (x.size() - from);
+    double sum = 0;
+    for (size_t i = x.size(); i-- > from;)
+        e[i - from] = sum += double (x[i]) * x[i];
+    size_t a = 0, b = 0;
+    for (size_t i = 0; i < e.size(); ++i)
+    {
+        const double d = 10 * std::log10 (e[i] / e[0] + 1e-30);
+        if (a == 0 && d < -5)
+            a = i;
+        if (d < -25)
+        {
+            b = i;
+            break;
+        }
+    }
+    return b > a ? 3.0 * double (b - a) / rate : 99;
+}
+} // namespace
+
+TEST_CASE ("With everything off the sound goes through untouched")
+{
+    PluginProcessor p;
+    p.prepareToPlay (48000, 256);
+    const auto o = run (p, 48000, 1, music());
+    auto src = music();
+    for (size_t i = 0; i < o.l.size(); ++i)
+    {
+        const auto [x, y] = src (int (i), 48000);
+        REQUIRE (o.l[i] == x);
+        REQUIRE (o.r[i] == y);
+    }
+}
+
+TEST_CASE ("Every effect, every type, at every sample rate: finite, and not much louder")
+{
+    struct Case
+    {
+        const char* on;
+        const char* choice;
+        int count;
+    };
+    for (const auto& c : { Case { ids::eqOn, nullptr, 1 }, Case { ids::compOn, nullptr, 1 }, Case { ids::modOn, ids::modType, 6 }, Case { ids::delayOn, ids::delayNote, 11 },
+             Case { ids::verbOn, ids::verbType, 7 } })
+        for (int k = 0; k < c.count; ++k)
+            for (const double rate : { 44100.0, 48000.0, 96000.0, 192000.0 })
+            {
+                PluginProcessor p;
+                set (p, c.on, 1);
+                if (c.choice != nullptr)
+                    set (p, c.choice, float (k));
+                set (p, ids::eqLowDb, 6);
+                set (p, ids::eqMidDb, -6);
+                set (p, ids::eqHighDb, 6);
+                set (p, ids::eqLowCut, 60);
+                set (p, ids::modFeedback, 60);
+                p.prepareToPlay (rate, 512);
+                const auto o = run (p, rate, 2.5, music(), 480); // a block that is not a power of two
+                INFO (c.on << " " << k << " at " << rate);
+                CHECK (finite (o));
+                CHECK (db (o.l, 0.5, 2.5, rate) < -12);
+            }
+}
+
+TEST_CASE ("The equalizer raises and lowers where it says")
+{
+    const double rate = 48000;
+    auto gain = [&] (const char* id, float v, double hz, const char* other = nullptr, float otherValue = 0) {
+        PluginProcessor p;
+        set (p, ids::eqOn, 1);
+        set (p, id, v);
+        if (other != nullptr)
+            set (p, other, otherValue);
+        p.prepareToPlay (rate, 256);
+        const auto o = run (p, rate, 1, sine (hz));
+        return db (o.l, 0.5, 1, rate) - 10 * std::log10 (0.25 * 0.25 / 2);
+    };
+    CHECK (std::abs (gain (ids::eqLowDb, 6, 30) - 6) < 0.5);
+    CHECK (std::abs (gain (ids::eqLowDb, 6, 3000)) < 0.3);
+    CHECK (std::abs (gain (ids::eqMidDb, -9, 1000) + 9) < 0.2);
+    CHECK (std::abs (gain (ids::eqMidDb, -9, 3000, ids::eqMidHz, 3000) + 9) < 0.2);
+    CHECK (std::abs (gain (ids::eqHighDb, 6, 18000) - 6) < 0.6);
+    CHECK (std::abs (gain (ids::eqHighDb, 6, 200)) < 0.3);
+    CHECK (gain (ids::eqLowCut, 200, 40) < -20);
+    CHECK (std::abs (gain (ids::eqLowCut, 200, 2000)) < 0.2);
+}
+
+TEST_CASE ("The delay is in time with the song")
+{
+    const double rate = 48000;
+    for (const auto& [note, seconds] : std::vector<std::pair<int, double>> { { 6, 0.5 }, { 4, 0.375 }, { 3, 0.25 }, { 0, 0.375 } })
+    {
+        PluginProcessor p;
+        set (p, ids::delayOn, 1);
+        set (p, ids::delayNote, float (note)); // no host: 120 bpm; Free: 375 ms
+        set (p, ids::delayPingPong, 0);
+        set (p, ids::delayTone, 16000);
+        p.prepareToPlay (rate, 256);
+        const auto o = run (p, rate, 2, impulse());
+        size_t loudest = 1000;
+        for (size_t i = 1000; i < o.l.size(); ++i)
+            if (std::abs (o.l[i]) > std::abs (o.l[loudest]))
+                loudest = i;
+        INFO ("note " << note);
+        CHECK (std::abs (double (loudest) / rate - seconds) < 0.002);
+        CHECK (std::abs (p.delaySeconds (PluginProcessor::kDefaultBpm) - seconds) < 1e-9);
+    }
+    PluginProcessor p;
+    set (p, ids::delayNote, 6);
+    CHECK (std::abs (p.delaySeconds (90) - 60.0 / 90) < 1e-9);
+}
+
+TEST_CASE ("Ping-pong: the first echo on the left, the next on the right")
+{
+    const double rate = 48000;
+    PluginProcessor p;
+    set (p, ids::delayOn, 1);
+    set (p, ids::delayNote, 6);
+    set (p, ids::delayFeedback, 60);
+    p.prepareToPlay (rate, 256);
+    const auto o = run (p, rate, 1.4, [] (int i, double) { return std::pair { i == 0 ? 0.5f : 0.0f, i == 0 ? 0.5f : 0.0f }; });
+    CHECK (db (o.l, 0.45, 0.6, rate) > db (o.r, 0.45, 0.6, rate) + 20);
+    CHECK (db (o.r, 0.95, 1.1, rate) > db (o.l, 0.95, 1.1, rate) + 20);
+}
+
+TEST_CASE ("Each hall rings, longer with more length, and its level is that of the others")
+{
+    const double rate = 48000;
+    std::vector<double> levels;
+    for (int type = 0; type < 7; ++type)
+    {
+        double before = 0;
+        for (const float length : { 20.0f, 40.0f, 60.0f })
+        {
+            PluginProcessor p;
+            set (p, ids::verbOn, 1);
+            set (p, ids::verbType, float (type));
+            set (p, ids::verbLength, length);
+            set (p, ids::verbLowCut, 20);
+            set (p, ids::verbMix, 100);
+            p.prepareToPlay (rate, 256);
+            const auto o = run (p, rate, 10, [] (int i, double r) { // a burst of noise, 20 ms
+                static std::minstd_rand noise (3);
+                const float x = i < int (0.02 * r) ? 0.3f * (float (noise()) / float (std::minstd_rand::max()) - 0.5f) : 0.0f;
+                return std::pair { x, x };
+            });
+            const double t = t60 (o.l, rate, size_t (0.05 * rate));
+            WARN (fx::Reverb::kNames[type] << ", length " << length << " %: T60 " << t << " s, level " << db (o.l, 0.05, 1.05, rate) << " dB");
+            CHECK (finite (o));
+            CHECK (t > 0.3);
+            CHECK (t > before * 0.95);
+            before = t;
+            if (length == 40.0f)
+                levels.push_back (db (o.l, 0.05, 1.05, rate));
+        }
+    }
+    const auto [lo, hi] = std::minmax_element (levels.begin(), levels.end());
+    CHECK (*hi - *lo < 2);
+}
+
+TEST_CASE ("The hall's low cut keeps a bass drum out of it")
+{
+    const double rate = 48000;
+    auto wet = [&] (double hz) {
+        PluginProcessor p;
+        set (p, ids::verbOn, 1);
+        set (p, ids::verbMix, 100);
+        p.prepareToPlay (rate, 256);
+        const auto o = run (p, rate, 3, sine (hz));
+        std::vector<float> w (o.l.size());
+        auto src = sine (hz);
+        for (size_t i = 0; i < w.size(); ++i)
+            w[i] = o.l[i] - src (int (i), rate).first;
+        return db (w, 1, 3, rate);
+    };
+    const double kick = wet (50), voice = wet (1000);
+    WARN ("50 Hz into the hall: " << kick - voice << " dB against 1 kHz");
+    CHECK (kick < voice - 15);
+}
+
+TEST_CASE ("A hall switched off dies away unheard, and starts empty when switched on")
+{
+    const double rate = 48000;
+    PluginProcessor p;
+    set (p, ids::verbOn, 1);
+    set (p, ids::verbType, 0);
+    set (p, ids::verbLength, 60);
+    p.prepareToPlay (rate, 256);
+    run (p, rate, 1, music());
+    set (p, ids::verbOn, 0);
+    const auto off = run (p, rate, 30, [] (int, double) { return std::pair { 0.0f, 0.0f }; });
+    CHECK (db (off.l, 0, 30, rate) < -200);
+    set (p, ids::verbOn, 1);
+    const auto on = run (p, rate, 1, [] (int, double) { return std::pair { 0.0f, 0.0f }; });
+    CHECK (db (on.l, 0, 1, rate) < -100);
+}
+
+TEST_CASE ("Modulation: a tremolo moves the level at its rate, a chorus keeps it")
+{
+    const double rate = 48000;
+    PluginProcessor p;
+    set (p, ids::modOn, 1);
+    set (p, ids::modType, 3);
+    set (p, ids::modRate, 4);
+    set (p, ids::modDepth, 100);
+    p.prepareToPlay (rate, 256);
+    const auto o = run (p, rate, 2, sine (1000));
+    double lo = 1e9, hi = -1e9;
+    for (double t = 0.5; t < 1.5; t += 0.01)
+    {
+        const double d = db (o.l, t, t + 0.01, rate);
+        lo = std::min (lo, d), hi = std::max (hi, d);
+    }
+    CHECK (hi - lo > 20);
+
+    PluginProcessor q;
+    set (q, ids::modOn, 1);
+    set (q, ids::modType, 0);
+    q.prepareToPlay (rate, 256);
+    const auto c = run (q, rate, 2, sine (440));
+    CHECK (std::abs (db (c.l, 0.5, 2, rate) - 10 * std::log10 (0.25 * 0.25 / 2)) < 3);
+}
+
+TEST_CASE ("The state comes back")
+{
+    PluginProcessor p, q;
+    set (p, ids::verbType, 5);
+    set (p, ids::delayNote, 2);
+    set (p, ids::eqMidDb, -4.5f);
+    juce::MemoryBlock m;
+    p.getStateInformation (m);
+    q.setStateInformation (m.getData(), int (m.getSize()));
+    CHECK (q.state.getRawParameterValue (ids::verbType)->load() == 5);
+    CHECK (q.state.getRawParameterValue (ids::delayNote)->load() == 2);
+    CHECK (std::abs (q.state.getRawParameterValue (ids::eqMidDb)->load() + 4.5f) < 0.01f);
+}
+
+TEST_CASE ("Load, everything on", "[.cpu]")
+{
+    for (int type = 0; type < 7; ++type)
+    {
+        PluginProcessor p;
+        for (const auto* id : { ids::eqOn, ids::compOn, ids::modOn, ids::delayOn, ids::verbOn })
+            set (p, id, 1);
+        set (p, ids::eqMidDb, 3);
+        set (p, ids::verbType, float (type));
+        p.prepareToPlay (48000, 256);
+        const auto o = run (p, 48000, 10, music());
+        WARN (fx::Reverb::kNames[type] << ": " << 100 * o.load << " % of one core");
+    }
+}
+
+TEST_CASE ("A picture of the panel", "[.snapshot]")
+{
+    PluginProcessor p;
+    set (p, ids::verbOn, 1);
+    set (p, ids::delayOn, 1);
+    std::unique_ptr<juce::AudioProcessorEditor> e (p.createEditor());
+    const auto image = e->createComponentSnapshot (e->getLocalBounds(), true, 1.5f);
+    juce::FileOutputStream f (juce::File (juce::SystemStats::getEnvironmentVariable ("TOMMY_OUT", ".")).getChildFile ("TommyFX.png"));
+    f.setPosition (0);
+    f.truncate();
+    CHECK (juce::PNGImageFormat().writeImageToStream (image, f));
+}
