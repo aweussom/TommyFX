@@ -277,7 +277,7 @@ TEST_CASE ("A hall switched off dies away unheard, and starts empty when switche
     run (p, rate, 1, music());
     set (p, ids::verbOn, 0);
     const auto off = run (p, rate, 30, [] (int, double) { return std::pair { 0.0f, 0.0f }; });
-    CHECK (db (off.l, 0, 30, rate) < -200);
+    CHECK (db (off.l, 0.05, 30, rate) < -200); // after the fade
     set (p, ids::verbOn, 1);
     const auto on = run (p, rate, 1, [] (int, double) { return std::pair { 0.0f, 0.0f }; });
     CHECK (db (on.l, 0, 1, rate) < -100);
@@ -307,6 +307,30 @@ TEST_CASE ("Modulation: a tremolo moves the level at its rate, a chorus keeps it
     q.prepareToPlay (rate, 256);
     const auto c = run (q, rate, 2, sine (440));
     CHECK (std::abs (db (c.l, 0.5, 2, rate) - 10 * std::log10 (0.25 * 0.25 / 2)) < 3);
+}
+
+TEST_CASE ("Switching a section on or off fades, so it never clicks")
+{
+    const double rate = 48000;
+    for (const auto* id : { ids::eqOn, ids::compOn, ids::modOn, ids::delayOn, ids::verbOn })
+    {
+        PluginProcessor p;
+        set (p, ids::eqMidDb, 12);
+        set (p, ids::modType, 0);
+        p.prepareToPlay (rate, 256);
+        Out o;
+        for (const float v : { 1.0f, 0.0f, 1.0f })
+        {
+            set (p, id, v);
+            const auto part = run (p, rate, 0.5, sine (1000));
+            o.l.insert (o.l.end(), part.l.begin(), part.l.end());
+        }
+        double worst = 0; // the largest change of slope: a step shows as a spike
+        for (size_t i = 2; i < o.l.size(); ++i)
+            worst = std::max (worst, std::abs (double (o.l[i]) - 2 * o.l[i - 1] + o.l[i - 2]));
+        INFO (id);
+        CHECK (worst < 0.05); // a 1 kHz sine at 0.25 bends by at most 0.0043 a sample, raised by the bell's 12 dB to 0.017
+    }
 }
 
 TEST_CASE ("The state comes back")

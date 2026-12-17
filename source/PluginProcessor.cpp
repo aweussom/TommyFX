@@ -5,6 +5,7 @@
 
 namespace
 {
+constexpr double kFadeSeconds = 0.02; // a section switched on or off fades in or out, so it never clicks
 constexpr double kDrainSeconds = 120; // a reverb switched off is fed silence until it is quiet, at most this long, so it starts empty when switched on
 
 juce::AudioProcessorValueTreeState::ParameterLayout layout()
@@ -94,7 +95,9 @@ void PluginProcessor::prepareToPlay (double rate, int)
     out_.reset (rate, 0.02);
     apply (kDefaultBpm);
     out_.setCurrentAndTargetValue (out_.getTargetValue());
-    was_ = {};
+    for (size_t s = 0; s < fade_.size(); ++s)
+        fade_[s] = on (std::array { ids::eqOn, ids::compOn, ids::modOn, ids::delayOn, ids::verbOn }[s]) ? 1.0f : 0.0f;
+    drain_ = 0;
 }
 
 void PluginProcessor::apply (double bpm)
@@ -125,35 +128,44 @@ void PluginProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
     apply (bpm);
 
     const std::array<bool, 5> now { on (ids::eqOn), on (ids::compOn), on (ids::modOn), on (ids::delayOn), on (ids::verbOn) };
-    if (now[0] && !was_[0])
-        eq_.clear();
-    if (now[2] && !was_[2])
-        mod_.clear();
-    if (now[3] && !was_[3])
-        delay_.clear();
-    if (now[4] != was_[4] && !now[4])
-        drain_ = int (kDrainSeconds * rate_), quiet_ = 0;
-    was_ = now;
-
+    const float step = float (1 / (kFadeSeconds * rate_));
     for (int at = 0; at < n; at += kChunk)
     {
         const int m = juce::jmin (kChunk, n - at);
         float* l = buffer.getWritePointer (0, at);
         float* r = buffer.getWritePointer (1, at);
-        if (now[0])
-            eq_.process (l, r, m);
-        if (now[1])
+        for (size_t s = 0; s < now.size(); ++s)
         {
-            float* io[2] { l, r };
-            comp_->processReplacing (io, io, m);
+            float& f = fade_[s];
+            if (f == 0 && !now[s])
+                continue;
+            if (f == 0) // switched on: it starts empty
+                switch (s)
+                {
+                    case 0: eq_.clear(); break;
+                    case 2: mod_.clear(); break;
+                    case 3: delay_.clear(); break;
+                    case 4: drain_ = 0; break;
+                    default: break;
+                }
+            if (f == 1 && now[s])
+                run (int (s), l, r, m);
+            else // switched on or off: from one to the other over kFadeSeconds
+            {
+                std::copy (l, l + m, wetL_.data());
+                std::copy (r, r + m, wetR_.data());
+                run (int (s), wetL_.data(), wetR_.data(), m);
+                for (int i = 0; i < m; ++i)
+                {
+                    f = juce::jlimit (0.0f, 1.0f, f + (now[s] ? step : -step));
+                    l[i] += f * (wetL_[size_t (i)] - l[i]);
+                    r[i] += f * (wetR_[size_t (i)] - r[i]);
+                }
+                if (s == 4 && f == 0)
+                    drain_ = int (kDrainSeconds * rate_), quiet_ = 0;
+            }
         }
-        if (now[2])
-            mod_.process (l, r, m);
-        if (now[3])
-            delay_.process (l, r, m);
-        if (now[4])
-            verb_.process (l, r, m);
-        else if (drain_ > 0)
+        if (fade_[4] == 0 && drain_ > 0)
         {
             quiet_ = verb_.drain (m) < 1e-7f ? quiet_ + m : 0;
             drain_ = quiet_ > int (rate_) ? 0 : drain_ - m; // a second of silence: empty
@@ -164,6 +176,23 @@ void PluginProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
             l[i] *= g;
             r[i] *= g;
         }
+    }
+}
+
+void PluginProcessor::run (int section, float* l, float* r, int n)
+{
+    switch (section)
+    {
+        case 0: eq_.process (l, r, n); break;
+        case 1:
+        {
+            float* io[2] { l, r };
+            comp_->processReplacing (io, io, n);
+            break;
+        }
+        case 2: mod_.process (l, r, n); break;
+        case 3: delay_.process (l, r, n); break;
+        default: verb_.process (l, r, n);
     }
 }
 
