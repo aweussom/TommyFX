@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <PluginProcessor.h>
 
+#include <juce_audio_formats/juce_audio_formats.h>
 #include <catch2/catch_test_macros.hpp>
 
 #include <random>
@@ -348,4 +349,36 @@ TEST_CASE ("A picture of the panel", "[.snapshot]")
     f.setPosition (0);
     f.truncate();
     CHECK (juce::PNGImageFormat().writeImageToStream (image, f));
+}
+
+// a WAV through the plug-in: FX_IN, FX_OUT (24-bit WAV), FX_SET "id=value id=value" in the parameters' own units, FX_TAIL seconds added. Tests "[.file]"
+TEST_CASE ("A file through the effects", "[.file]")
+{
+    juce::AudioFormatManager formats;
+    formats.registerBasicFormats();
+    std::unique_ptr<juce::AudioFormatReader> in (formats.createReaderFor (juce::File (juce::SystemStats::getEnvironmentVariable ("FX_IN", {}))));
+    REQUIRE (in != nullptr);
+    const int tail = int (juce::SystemStats::getEnvironmentVariable ("FX_TAIL", "0").getDoubleValue() * in->sampleRate);
+    juce::AudioBuffer<float> b (2, int (in->lengthInSamples) + tail);
+    b.clear();
+    in->read (&b, 0, int (in->lengthInSamples), 0, true, true);
+    PluginProcessor p;
+    for (const auto& pair : juce::StringArray::fromTokens (juce::SystemStats::getEnvironmentVariable ("FX_SET", {}), " ", {}))
+    {
+        const auto id = pair.upToFirstOccurrenceOf ("=", false, false);
+        REQUIRE (p.state.getParameter (id) != nullptr);
+        set (p, id.toRawUTF8(), pair.fromFirstOccurrenceOf ("=", false, false).getFloatValue());
+    }
+    p.prepareToPlay (in->sampleRate, 256);
+    for (int at = 0; at < b.getNumSamples(); at += 256)
+    {
+        juce::AudioBuffer<float> part (b.getArrayOfWritePointers(), 2, at, juce::jmin (256, b.getNumSamples() - at));
+        juce::MidiBuffer none;
+        p.processBlock (part, none);
+    }
+    juce::File file (juce::SystemStats::getEnvironmentVariable ("FX_OUT", {}));
+    file.deleteFile();
+    std::unique_ptr<juce::AudioFormatWriter> out (juce::WavAudioFormat().createWriterFor (new juce::FileOutputStream (file), in->sampleRate, 2, 24, {}, 0));
+    REQUIRE (out != nullptr);
+    CHECK (out->writeFromAudioSampleBuffer (b, 0, b.getNumSamples()));
 }
