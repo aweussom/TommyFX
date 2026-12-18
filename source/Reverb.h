@@ -22,6 +22,8 @@ public:
     static constexpr const char* kNames[] { "Cathedral (kCathedral5)", "Guitar Hall (kGuitarHall2)", "Verbity (Verbity2)", "Plate 140 (kPlate140)",
         "Plate 240 (kPlate240)", "Plate A (kPlateA)", "Wood Room (kWoodRoom)" };
     static constexpr double kLongestPreDelay = 0.25;
+    /** Seconds it may still sound after the input stops, at most: for a host that cuts at the end. */
+    static double tailOf (int type) { return kTable[size_t (std::clamp (type, 0, int (kTable.size()) - 1))].tail + kLongestPreDelay; }
 
     struct Settings
     {
@@ -71,7 +73,7 @@ public:
             const auto& t = kTable[size_t (std::clamp (s.type, 0, int (kTable.size()) - 1))];
             auto& v = *verbs_[size_t (std::clamp (s.type, 0, int (verbs_.size()) - 1))];
             for (int i = 0; i < t.count; ++i)
-                v.setParameter (i, i == t.length ? float (std::clamp (s.length, 0.0, 1.0)) : t.fixed[size_t (i)]);
+                v.setParameter (i, i == t.length ? float (std::clamp (s.length, 0.0, t.longest)) : t.fixed[size_t (i)]);
         }
         made_ = s;
         s_ = s;
@@ -189,16 +191,18 @@ private:
         int count, length;            // the number of parameters, and which is the length
         std::array<float, 6> fixed;   // the others: fully wet, as on the listening page
         double gain;                  // evens out the loudness of the seven at 40 % length, measured (tests: "Each hall rings ...")
+        double longest;               // the most of its length: Verbity2 above 0.75 rings on for ever (above -80 dBFS after 90 s)
+        double tail;                  // seconds above -80 dBFS after a loud sound at its longest, measured (tests: "probe: tails")
     };
     // the settings chosen for the listening page (common/build/fx-proto/verbs.json), all wet
     static constexpr std::array<Table, 7> kTable { {
-        { 6, 0, { 0.2f, 0.5f, 0.24f, 0.5f, 0.5f, 1.0f }, 2.92 },  // kCathedral5: Regen, Derez, Filter, EarlyRF, Position, Dry/Wet
-        { 6, 0, { 0.4f, 0.5f, 0.5f, 0.5f, 0.5f, 1.0f }, 1.66 },   // kGuitarHall2: the same
-        { 4, 1, { 0.5f, 0.4f, 0.5f, 1.0f, 0, 0 }, 0.266 },         // Verbity2: RmSize, Sustain, Mulch, Wetness
-        { 5, 1, { 1.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0 }, 1.24 },     // kPlate140: Input, Regen, DeRez, Predelay (ours instead), Wetness
-        { 5, 1, { 1.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0 }, 1.29 },     // kPlate240: the same
-        { 5, 1, { 1.0f, 0.6f, 1.0f, 0.0f, 1.0f, 0 }, 0.45 },      // kPlateA: InputPad, Damping, Low Cut, Predelay (ours instead), Wetness
-        { 6, 0, { 0.4f, 0.5f, 0.25f, 0.5f, 0.75f, 1.0f }, 1.12 }, // kWoodRoom: as kCathedral5
+        { 6, 0, { 0.2f, 0.5f, 0.24f, 0.5f, 0.5f, 1.0f }, 2.92, 1, 24 },  // kCathedral5: Regen, Derez, Filter, EarlyRF, Position, Dry/Wet
+        { 6, 0, { 0.4f, 0.5f, 0.5f, 0.5f, 0.5f, 1.0f }, 1.66, 1, 13 },   // kGuitarHall2: the same
+        { 4, 1, { 0.5f, 0.4f, 0.5f, 1.0f, 0, 0 }, 0.266, 0.72, 21 }, // Verbity2: RmSize, Sustain, Mulch, Wetness
+        { 5, 1, { 1.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0 }, 1.24, 1, 11 },     // kPlate140: Input, Regen, DeRez, Predelay (ours instead), Wetness
+        { 5, 1, { 1.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0 }, 1.29, 1, 5 },      // kPlate240: the same
+        { 5, 1, { 1.0f, 0.6f, 1.0f, 0.0f, 1.0f, 0 }, 0.45, 1, 5 },       // kPlateA: InputPad, Damping, Low Cut, Predelay (ours instead), Wetness
+        { 6, 0, { 0.4f, 0.5f, 0.25f, 0.5f, 0.75f, 1.0f }, 1.12, 1, 10 }, // kWoodRoom: as kCathedral5
     } };
 
     static std::unique_ptr<AudioEffect> remake (int t)

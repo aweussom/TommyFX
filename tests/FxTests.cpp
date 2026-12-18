@@ -420,6 +420,21 @@ TEST_CASE ("Taking hold of a section's control switches it on; automation does n
     CHECK (p.state.getRawParameterValue (ids::verbOn)->load() == 0);
 }
 
+TEST_CASE ("The tail follows what is on")
+{
+    PluginProcessor p;
+    CHECK (p.getTailLengthSeconds() == 0);
+    set (p, ids::delayOn, 1);
+    set (p, ids::delayNote, 0);
+    set (p, ids::delayMs, 500);
+    set (p, ids::delayFeedback, 50);
+    CHECK (std::abs (p.getTailLengthSeconds() - 0.5 * (1 + std::log (1e-4) / std::log (0.5))) < 0.01); // 13.3 repeats: 7.1 s
+    set (p, ids::delayOn, 0);
+    set (p, ids::verbOn, 1);
+    hall (p, fx::Reverb::PlateA);
+    CHECK (std::abs (p.getTailLengthSeconds() - 5.25) < 0.01);
+}
+
 TEST_CASE ("The state comes back")
 {
     PluginProcessor p, q;
@@ -496,3 +511,48 @@ TEST_CASE ("A file through the effects", "[.file]")
     CHECK (out->writeFromAudioSampleBuffer (b, 0, b.getNumSamples()));
 }
 
+
+TEST_CASE ("The tail the host is told covers every hall at its longest, and nothing on is no tail", "[.slow]")
+{
+    const double rate = 48000;
+    for (int type = 0; type < 7; ++type)
+        for (const float length : { 100.0f })
+        {
+            PluginProcessor p;
+            set (p, ids::verbOn, 1);
+            hall (p, type);
+            set (p, ids::verbLength, length);
+            set (p, ids::verbLowCut, 20);
+            set (p, ids::verbMix, 100);
+            p.prepareToPlay (rate, 256);
+            const double seconds = 90;
+            const auto o = run (p, rate, seconds, [] (int i, double r) { return std::pair { i < int (0.5 * r) ? 0.5f * float (std::sin (i * 0.05)) : 0.0f, 0.0f }; });
+            double last = 0; // the last 50 ms window above -80 dBFS
+            for (double at = 0.5; at + 0.05 < seconds; at += 0.05)
+                if (db (o.l, at, at + 0.05, rate) > -80)
+                    last = at + 0.05;
+            WARN (fx::Reverb::kNames[type] << " " << length << " %: above -80 dBFS until " << last << " s after the end; reported " << p.getTailLengthSeconds());
+            CHECK (last < p.getTailLengthSeconds());
+        }
+}
+
+// the parameters for a host: id, name, range, default and the values of a list, as a tab-separated file in TOMMY_OUT
+TEST_CASE ("The parameter list", "[.params]")
+{
+    PluginProcessor p;
+    juce::String out = "id\tname\tmin\tmax\tdefault\tunit or values\n";
+    for (auto* parameter : p.getParameters())
+    {
+        auto* q = dynamic_cast<juce::RangedAudioParameter*> (parameter);
+        REQUIRE (q != nullptr);
+        const auto range = q->getNormalisableRange();
+        juce::String values = q->getLabel();
+        if (auto* c = dynamic_cast<juce::AudioParameterChoice*> (q))
+            values = c->choices.joinIntoString (" | ");
+        if (dynamic_cast<juce::AudioParameterBool*> (q) != nullptr)
+            values = "off | on";
+        out << q->getParameterID() << "\t" << q->getName (100) << "\t" << range.start << "\t" << range.end << "\t"
+            << q->convertFrom0to1 (q->getDefaultValue()) << "\t" << values << "\n";
+    }
+    CHECK (juce::File (juce::SystemStats::getEnvironmentVariable ("TOMMY_OUT", {})).getChildFile ("TommyFX-parameters.tsv").replaceWithText (out));
+}

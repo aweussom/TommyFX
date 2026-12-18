@@ -58,7 +58,7 @@ public:
     const juce::String getName() const override { return JucePlugin_Name; }
     bool acceptsMidi() const override { return false; }
     bool producesMidi() const override { return false; }
-    double getTailLengthSeconds() const override { return 12.0; }
+    double getTailLengthSeconds() const override; // from what is on
     int getNumPrograms() override { return 1; }
     int getCurrentProgram() override { return 0; }
     void setCurrentProgram (int) override {}
@@ -74,6 +74,7 @@ public:
     static constexpr double kDefaultBpm = 120;
     /** Seconds of the delay as it is set, at a tempo. */
     double delaySeconds (double bpm) const;
+    std::atomic<double> bpm_ { 120 }; // the last tempo the host gave
 
 private:
     // a user who takes hold of a section's control switches the section on; automation and a host's own settings do not (they make no gesture)

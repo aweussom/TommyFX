@@ -5,3 +5,7 @@
   A length in seconds would need a table per hall.
 - Not yet: a tape echo's wobble, an amplifier (waits for a guitar), a delay in sync with the host's own time signature.
 - TommyMaster: the user has still to choose the chain from the listening page (`../../common/TODO.md`).
+- Verbity's length stops at 0.72 of its own (above it, it rang for ever); the knob's top 28 % does nothing on Verbity. A range per hall would
+  be nicer.
+- The JJazzLab session (2026-12-18): the editor only ever opens as a floating window, in their VST host. A tall strip (about 240 wide,
+  sections stacked) would suit several racks open beside the mixer; tabs suit one at a time. The user to choose.

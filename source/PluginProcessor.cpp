@@ -121,6 +121,19 @@ void PluginProcessor::prepareToPlay (double rate, int)
         fade_[s] = on (std::array { ids::eqOn, ids::compOn, ids::modOn, ids::delayOn, ids::verbOn }[s]) ? 1.0f : 0.0f;
 }
 
+double PluginProcessor::getTailLengthSeconds() const
+{
+    double tail = 0;
+    if (on (ids::delayOn))
+    {
+        const double d = delaySeconds (bpm_), feedback = 0.01 * get (ids::delayFeedback);
+        tail = feedback < 0.01 ? d : d * (1 + std::log (1e-4) / std::log (feedback)); // until the echoes are 80 dB down
+    }
+    if (on (ids::verbOn))
+        tail += fx::Reverb::tailOf (hallOf (int (std::lround (get (ids::verbType))), int (std::lround (get (ids::verbPlate)))));
+    return std::min (tail, 120.0);
+}
+
 void PluginProcessor::apply (double bpm)
 {
     eq_.set ({ get (ids::eqLowCut), get (ids::eqLowHz), get (ids::eqLowDb), get (ids::eqMidHz), get (ids::eqMidDb), get (ids::eqMidQ), get (ids::eqHighHz),
@@ -146,6 +159,7 @@ void PluginProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
         if (const auto position = head->getPosition())
             if (const auto b = position->getBpm(); b.hasValue() && *b > 20 && *b < 400)
                 bpm = *b;
+    bpm_ = bpm;
     apply (bpm);
 
     const std::array<bool, 5> now { on (ids::eqOn), on (ids::compOn), on (ids::modOn), on (ids::delayOn), on (ids::verbOn) };
