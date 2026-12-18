@@ -396,6 +396,25 @@ TEST_CASE ("Nothing old comes back: a reverb or a chorus taken up again starts e
         set (p, ids::verbType, 0);
         CHECK (peak (run (p, rate, 1, silence)) < 1e-5f);
     }
+    SECTION ("the host's bypass, and back")
+    {
+        PluginProcessor p;
+        for (const auto* id : { ids::verbOn, ids::delayOn, ids::modOn })
+            set (p, id, 1);
+        set (p, ids::verbType, 0);
+        set (p, ids::verbLength, 100);
+        set (p, ids::delayFeedback, 80);
+        p.prepareToPlay (rate, 256);
+        run (p, rate, 1, music());
+        juce::AudioBuffer<float> b (2, 256);
+        juce::MidiBuffer none;
+        for (int i = 0; i < int (rate / 256); ++i) // a second bypassed
+        {
+            b.clear();
+            p.processBlockBypassed (b, none);
+        }
+        CHECK (peak (run (p, rate, 1, silence)) < 1e-5f);
+    }
     SECTION ("a chorus after a tremolo")
     {
         PluginProcessor p;

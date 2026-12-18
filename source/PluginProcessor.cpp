@@ -162,6 +162,12 @@ void PluginProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
     bpm_ = bpm;
     apply (bpm);
 
+    if (bypassed_) // back from the host's bypass: every section starts empty and fades in; the reverb takes up an empty hall
+    {
+        bypassed_ = false;
+        fade_.fill (0);
+        verb_.idle (0);
+    }
     const std::array<bool, 5> now { on (ids::eqOn), on (ids::compOn), on (ids::modOn), on (ids::delayOn), on (ids::verbOn) };
     const float step = float (1 / (kFadeSeconds * rate_));
     for (int at = 0; at < n; at += kChunk)

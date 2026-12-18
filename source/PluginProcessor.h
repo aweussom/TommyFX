@@ -52,7 +52,16 @@ public:
     void releaseResources() override {}
     bool isBusesLayoutSupported (const BusesLayout&) const override;
     void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+    /** The host's bypass: the sound goes through as it came. What the effects held stops where it was, so when the bypass ends they start
+        empty, each fading in, as when switched on: nothing old comes back. */
+    void processBlockBypassed (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&) override
+    {
+        bypassed_ = true;
+        if (getTotalNumInputChannels() < 2 && buffer.getNumChannels() > 1)
+            buffer.copyFrom (1, 0, buffer, 0, 0, buffer.getNumSamples());
+    }
     using AudioProcessor::processBlock;
+    using AudioProcessor::processBlockBypassed;
 
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }
@@ -113,6 +122,7 @@ private:
     juce::SmoothedValue<float> out_;
     void run (int section, float* l, float* r, int n);
     std::array<float, 5> fade_ {}; // eq, comp, mod, delay, reverb: 0 off, 1 on, between while switching
+    bool bypassed_ = false;        // the host bypassed it since the last processBlock
     std::array<float, kChunk> wetL_ {}, wetR_ {};
     double rate_ = 48000;
     int program_ = 0;
