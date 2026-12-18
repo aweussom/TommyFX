@@ -5,7 +5,7 @@
 
 #include <LookAndFeel.h>
 
-class PluginEditor final : public juce::AudioProcessorEditor
+class PluginEditor final : public juce::AudioProcessorEditor, private juce::Timer
 {
 public:
     explicit PluginEditor (PluginProcessor&);
@@ -44,6 +44,9 @@ private:
     };
     void showTime();
     void open (int section);
+    void timerCallback() override; // the preset's name, with a star once a control has moved
+    void presetMenu();
+    void saveAs();
 
     PluginProcessor& processor_;
     tw::LookAndFeel look_;
@@ -54,5 +57,7 @@ private:
     juce::Slider* delayMs_ = nullptr;
     juce::ComboBox* delayNote_ = nullptr;
     juce::ComboBox *verbType_ = nullptr, *verbPlate_ = nullptr;
+    juce::TextButton preset_;
+    std::unique_ptr<juce::AlertWindow> asking_;
     juce::TooltipWindow tips_ { this };
 };

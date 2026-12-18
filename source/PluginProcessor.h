@@ -5,6 +5,7 @@
 #include "Delay.h"
 #include "Eq.h"
 #include "Modulation.h"
+#include "Presets.h"
 #include "Reverb.h"
 
 #include <juce_audio_utils/juce_audio_utils.h>
@@ -59,16 +60,29 @@ public:
     bool acceptsMidi() const override { return false; }
     bool producesMidi() const override { return false; }
     double getTailLengthSeconds() const override; // from what is on
-    int getNumPrograms() override { return 1; }
-    int getCurrentProgram() override { return 0; }
-    void setCurrentProgram (int) override {}
-    const juce::String getProgramName (int) override { return getName(); }
+    // the factory presets are the host's programs; the user's own are files, chosen on the panel
+    int getNumPrograms() override { return int (presets::factory().size()); }
+    int getCurrentProgram() override { return program_; }
+    void setCurrentProgram (int index) override; // the host's: the one in force again changes nothing, so a restored project keeps its own
+    void chooseFactory (int index);              // the panel's: sets the preset, also the one in force
+    const juce::String getProgramName (int index) override;
     void changeProgramName (int, const juce::String&) override {}
     void getStateInformation (juce::MemoryBlock&) override;
     void setStateInformation (const void*, int) override;
 
     juce::AudioProcessorValueTreeState state;
     int page = 0; // the tab open on the panel, while the plug-in lives; not saved
+
+    /** The user's presets: one file each in %APPDATA%/TommyFX/Presets, named after the preset. */
+    static juce::File userFolder();
+    static inline juce::File folderForTests; // the tests' own, so they never touch the user's
+    static juce::StringArray userPresets();
+    bool loadUser (const juce::String& name);
+    bool saveUser (const juce::String& name);
+    static bool deleteUser (const juce::String& name);
+    /** The preset chosen last, and whether a control has moved since; saved with the project. */
+    juce::String presetName() const { return presetName_; }
+    bool presetChanged() const { return changed_.load(); }
 
     /** The tempo when the host gives none. */
     static constexpr double kDefaultBpm = 120;
@@ -78,7 +92,12 @@ public:
 
 private:
     // a user who takes hold of a section's control switches the section on; automation and a host's own settings do not (they make no gesture)
-    void parameterValueChanged (int, float) override {}
+    void parameterValueChanged (int, float) override
+    {
+        if (!applying_)
+            changed_ = true;
+    }
+    void applyValues (const std::vector<std::pair<juce::String, float>>& values); // every control: these, the rest to their defaults
     void parameterGestureChanged (int index, bool starting) override;
     static constexpr int kChunk = 512; // the Airwindows effects and the reverb's buffers take at most this
     void apply (double bpm);
@@ -96,4 +115,8 @@ private:
     std::array<float, 5> fade_ {}; // eq, comp, mod, delay, reverb: 0 off, 1 on, between while switching
     std::array<float, kChunk> wetL_ {}, wetR_ {};
     double rate_ = 48000;
+    int program_ = 0;
+    juce::String presetName_ { "Dry" };
+    std::atomic<bool> changed_ { false };
+    bool applying_ = false;
 };

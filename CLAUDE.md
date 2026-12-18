@@ -21,3 +21,8 @@
   Its last column is the longest tail a section can give, for its on-switch. The host's 35th parameter, Bypass, is JUCE's and not in it.
 - The panel is a tall, narrow strip (the user, 2026-12-18): tabs standing down the left, their names on their side, two columns of
   controls, the output below.
+- Factory presets (`source/Presets.h`) are the host's programs: their numbers and names are stored by songs, so never renumbered or
+  renamed, new ones at the end. A preset sets every control; what it does not name goes back to its default. `docs/TommyFX-presets.tsv`
+  is shipped beside the parameter table and checked by the same test. `setCurrentProgram` with the program already in force changes
+  nothing (a restored project keeps its own values); the panel's `chooseFactory` always sets it.
+- The user's presets are XML files in `%APPDATA%/TommyFX/Presets`, values in the controls' own units. Tests use `folderForTests`.

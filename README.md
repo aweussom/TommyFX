@@ -16,6 +16,10 @@ The reverbs and the compressor are Airwindows' (MIT), built in, so there is noth
 The table of its parameters is in the plug-in (`Contents/Resources/TommyFX-parameters.tsv`), so a host can set it by name. It is an ordinary VST3 effect, though, and plays in any host, for anything.
 
 - Every section is off in a new copy, and then the sound goes through untouched, bit for bit.
+- **Presets**, the button at the top: 13 from the factory (Dry, Room, Hall, Plate Short, Plate Long, E-Piano Chorus, E-Piano Tremolo,
+  E-Piano Auto-pan, Clav Wah, Guitar Slapback, Guitar Ping-Pong 1/4, Vocal, Bass), also as the host's program list, and your own, saved in
+  `%APPDATA%\TommyFX\Presets` and shared by every host and project. A star after the name: a control has moved since. The list with
+  every value is in the plug-in, `Contents/Resources/TommyFX-presets.tsv`.
 - **Take hold of a control and its section switches on.** Automation and settings a host makes on its own (a style, say) do not: they switch
   on what they want themselves.
 - **Delay** and **reverb** add to the sound; their **Level** is how loud the echoes or the hall are, and the sound itself stays. Put TommyFX on

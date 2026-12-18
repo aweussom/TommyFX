@@ -37,6 +37,8 @@ target_link_libraries(TommyFX PRIVATE Effect)
 add_custom_target(parameter_table ALL
   COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/TommyFX_artefacts/$<CONFIG>/VST3/TommyFX.vst3/Contents/Resources"
   COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/docs/TommyFX-parameters.tsv"
+    "${CMAKE_CURRENT_BINARY_DIR}/TommyFX_artefacts/$<CONFIG>/VST3/TommyFX.vst3/Contents/Resources/"
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/docs/TommyFX-presets.tsv"
     "${CMAKE_CURRENT_BINARY_DIR}/TommyFX_artefacts/$<CONFIG>/VST3/TommyFX.vst3/Contents/Resources/" VERBATIM)
 add_dependencies(TommyFX_VST3 parameter_table)
 

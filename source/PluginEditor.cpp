@@ -11,7 +11,7 @@ struct Place
 };
 // a tall, narrow strip, for racks side by side: the sections are tabs standing down the left, their names on their side; the open one's
 // controls to the right in two columns; the output below
-constexpr int kMargin = 12, kTop = 48, kTabWidth = 40, kCell = 96, kRow = 104, kColumns = 2, kRows = 4, kTitle = 26;
+constexpr int kMargin = 12, kPresetY = 42, kTop = 78, kTabWidth = 40, kCell = 96, kRow = 104, kColumns = 2, kRows = 4, kTitle = 26;
 constexpr int kContentX = kMargin + kTabWidth + 6, kHeight = kTitle + kRows * kRow, kOutputY = kTop + kHeight + 8, kOutputHeight = kTitle + kRow;
 constexpr int kTabHeight = (kOutputY + kOutputHeight - kTop + 4) / 5; // the tabs run the whole height, so their names fit
 struct SectionPlace
@@ -117,12 +117,95 @@ PluginEditor::PluginEditor (PluginProcessor& p) : AudioProcessorEditor (p), proc
         delayNote_->onChange = [this] { showTime(); };
     if (verbType_ != nullptr)
         verbType_->onChange = [this] { showTime(); };
+    preset_.setTooltip ("Presets: the factory's, and your own, saved in %APPDATA%\\TommyFX\\Presets. A star: changed since it was chosen.");
+    preset_.onClick = [this] { presetMenu(); };
+    addAndMakeVisible (preset_);
+    timerCallback();
+    startTimerHz (4);
     showTime();
     open (processor_.page);
     setSize (kContentX + kColumns * kCell + kMargin, kOutputY + kOutputHeight + kMargin);
 }
 
-PluginEditor::~PluginEditor() { setLookAndFeel (nullptr); }
+PluginEditor::~PluginEditor()
+{
+    stopTimer();
+    asking_.reset();
+    setLookAndFeel (nullptr);
+}
+
+void PluginEditor::timerCallback()
+{
+    const auto text = (processor_.presetName().isEmpty() ? juce::String ("(no preset)") : processor_.presetName())
+                      + (processor_.presetChanged() ? " *" : "");
+    if (preset_.getButtonText() != text)
+        preset_.setButtonText (text);
+}
+
+void PluginEditor::presetMenu()
+{
+    juce::PopupMenu menu, factory;
+    const int programs = processor_.getNumPrograms();
+    for (int i = 0; i < programs; ++i)
+        factory.addItem (1 + i, processor_.getProgramName (i), true, processor_.getCurrentProgram() == i && processor_.presetName() == processor_.getProgramName (i));
+    menu.addSubMenu ("Factory", factory);
+    const auto own = PluginProcessor::userPresets();
+    menu.addSectionHeader ("Your own");
+    for (int i = 0; i < own.size(); ++i)
+        menu.addItem (1000 + i, own[i], true, own[i] == processor_.presetName());
+    if (own.isEmpty())
+        menu.addItem (-1, "(none yet)", false);
+    menu.addSeparator();
+    menu.addItem (9000, "Save as...");
+    const bool mine = own.contains (processor_.presetName());
+    menu.addItem (9001, "Save over \"" + processor_.presetName() + "\"", mine);
+    menu.addItem (9002, "Delete \"" + processor_.presetName() + "\"", mine);
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (preset_), [this, own, self = juce::Component::SafePointer<PluginEditor> (this)] (int chosen) {
+        if (self == nullptr)
+            return;
+        if (chosen >= 1 && chosen <= processor_.getNumPrograms())
+            processor_.chooseFactory (chosen - 1);
+        else if (chosen >= 1000 && chosen < 1000 + own.size())
+            processor_.loadUser (own[chosen - 1000]);
+        else if (chosen == 9000)
+            saveAs();
+        else if (chosen == 9001)
+            processor_.saveUser (processor_.presetName());
+        else if (chosen == 9002)
+        {
+            const auto name = processor_.presetName();
+            juce::AlertWindow::showAsync (juce::MessageBoxOptions()
+                                              .withIconType (juce::MessageBoxIconType::QuestionIcon)
+                                              .withTitle ("Delete preset")
+                                              .withMessage ("Delete your preset \"" + name + "\"?")
+                                              .withButton ("Delete", 1)
+                                              .withButton ("Cancel", 0)
+                                              .withAssociatedComponent (this),
+                [name] (int button) {
+                    if (button == 1)
+                        PluginProcessor::deleteUser (name);
+                });
+        }
+        timerCallback();
+    });
+}
+
+void PluginEditor::saveAs()
+{
+    asking_ = std::make_unique<juce::AlertWindow> ("Save preset", "A name for this preset:", juce::MessageBoxIconType::NoIcon, this);
+    asking_->addTextEditor ("name", processor_.presetName());
+    asking_->addButton ("Save", 1, juce::KeyPress (juce::KeyPress::returnKey));
+    asking_->addButton ("Cancel", 0, juce::KeyPress (juce::KeyPress::escapeKey));
+    asking_->enterModalState (true, juce::ModalCallbackFunction::create ([self = juce::Component::SafePointer<PluginEditor> (this)] (int button) {
+        if (self == nullptr || self->asking_ == nullptr)
+            return;
+        if (button == 1)
+            if (const auto name = self->asking_->getTextEditorContents ("name").trim(); name.isNotEmpty())
+                self->processor_.saveUser (name);
+        self->timerCallback();
+    }),
+        false);
+}
 
 void PluginEditor::open (int section)
 {
@@ -157,6 +240,7 @@ void PluginEditor::showTime()
 
 void PluginEditor::resized()
 {
+    preset_.setBounds (kMargin, kPresetY, getWidth() - 2 * kMargin, 28);
     for (auto& s : sections_)
     {
         s->tab.setBounds (s->area);

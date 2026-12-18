@@ -227,14 +227,119 @@ void PluginProcessor::run (int section, float* l, float* r, int n)
 
 void PluginProcessor::getStateInformation (juce::MemoryBlock& dest)
 {
-    if (const auto xml = state.copyState().createXml())
+    auto tree = state.copyState();
+    tree.setProperty ("program", program_, nullptr);
+    tree.setProperty ("preset", presetName_, nullptr);
+    tree.setProperty ("preset_changed", changed_.load(), nullptr);
+    if (const auto xml = tree.createXml())
         copyXmlToBinary (*xml, dest);
 }
 
 void PluginProcessor::setStateInformation (const void* data, int size)
 {
     if (const auto xml = getXmlFromBinary (data, size); xml != nullptr && xml->hasTagName (state.state.getType()))
-        state.replaceState (juce::ValueTree::fromXml (*xml));
+    {
+        const auto tree = juce::ValueTree::fromXml (*xml);
+        // the program first: a host that then sets its program parameter to the same number changes nothing
+        program_ = juce::jlimit (0, getNumPrograms() - 1, int (tree.getProperty ("program", 0)));
+        presetName_ = tree.getProperty ("preset", "").toString();
+        const juce::ScopedValueSetter<bool> quiet (applying_, true);
+        state.replaceState (tree);
+        changed_ = bool (tree.getProperty ("preset_changed", presetName_.isNotEmpty()));
+    }
+}
+
+void PluginProcessor::applyValues (const std::vector<std::pair<juce::String, float>>& values)
+{
+    const juce::ScopedValueSetter<bool> quiet (applying_, true);
+    for (const auto* id : ids::all)
+    {
+        auto* q = state.getParameter (id);
+        float value = q->convertFrom0to1 (q->getDefaultValue());
+        for (const auto& [name, v] : values)
+            if (name == id)
+                value = v;
+        q->setValueNotifyingHost (q->convertTo0to1 (value)); // no gesture: a section it leaves off stays off
+    }
+    changed_ = false;
+}
+
+void PluginProcessor::setCurrentProgram (int index)
+{
+    if (index != program_)
+        chooseFactory (index);
+}
+
+void PluginProcessor::chooseFactory (int index)
+{
+    if (!juce::isPositiveAndBelow (index, getNumPrograms()))
+        return;
+    const auto& preset = presets::factory()[size_t (index)];
+    std::vector<std::pair<juce::String, float>> values;
+    for (const auto& [id, v] : preset.values)
+        values.emplace_back (id, v);
+    program_ = index;
+    presetName_ = preset.name;
+    applyValues (values);
+}
+
+const juce::String PluginProcessor::getProgramName (int index)
+{
+    return juce::isPositiveAndBelow (index, getNumPrograms()) ? juce::String (presets::factory()[size_t (index)].name) : juce::String();
+}
+
+juce::File PluginProcessor::userFolder()
+{
+    if (folderForTests != juce::File())
+        return folderForTests;
+    return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory).getChildFile ("TommyFX").getChildFile ("Presets");
+}
+
+juce::StringArray PluginProcessor::userPresets()
+{
+    juce::StringArray names;
+    for (const auto& f : userFolder().findChildFiles (juce::File::findFiles, false, "*.xml"))
+        names.add (f.getFileNameWithoutExtension());
+    names.sortNatural();
+    return names;
+}
+
+bool PluginProcessor::saveUser (const juce::String& name)
+{
+    const auto file = userFolder().getChildFile (juce::File::createLegalFileName (name.trim()) + ".xml");
+    if (name.trim().isEmpty() || !file.getParentDirectory().createDirectory())
+        return false;
+    juce::XmlElement xml ("TommyFXPreset");
+    xml.setAttribute ("name", name.trim());
+    for (const auto* id : ids::all) // in the controls' own units, so a preset outlives a change of range
+    {
+        auto* e = xml.createNewChildElement ("PARAM");
+        e->setAttribute ("id", id);
+        e->setAttribute ("value", double (get (id)));
+    }
+    if (!xml.writeTo (file))
+        return false;
+    presetName_ = name.trim();
+    changed_ = false;
+    return true;
+}
+
+bool PluginProcessor::loadUser (const juce::String& name)
+{
+    const auto xml = juce::XmlDocument::parse (userFolder().getChildFile (juce::File::createLegalFileName (name) + ".xml"));
+    if (xml == nullptr || !xml->hasTagName ("TommyFXPreset"))
+        return false;
+    std::vector<std::pair<juce::String, float>> values;
+    for (const auto* e : xml->getChildWithTagNameIterator ("PARAM"))
+        values.emplace_back (e->getStringAttribute ("id"), float (e->getDoubleAttribute ("value")));
+    presetName_ = name;
+    applyValues (values);
+    return true;
+}
+
+bool PluginProcessor::deleteUser (const juce::String& name)
+{
+    return userFolder().getChildFile (juce::File::createLegalFileName (name) + ".xml").deleteFile();
 }
 
 juce::AudioProcessorEditor* PluginProcessor::createEditor() { return new PluginEditor (*this); }

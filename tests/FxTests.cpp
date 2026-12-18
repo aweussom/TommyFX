@@ -5,6 +5,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <random>
+#include <set>
 
 namespace
 {
@@ -590,6 +591,106 @@ juce::String parameterTable()
 juce::File docsTable() { return juce::File (__FILE__).getParentDirectory().getSiblingFile ("docs").getChildFile ("TommyFX-parameters.tsv"); }
 }
 
+juce::String presetTable()
+{
+    juce::String out = "program\tname\tvalues (id=value; every other control at its default)\n";
+    for (size_t i = 0; i < presets::factory().size(); ++i)
+    {
+        const auto& f = presets::factory()[i];
+        juce::StringArray values;
+        for (const auto& [id, v] : f.values)
+            values.add (juce::String (id) + "=" + juce::String (v));
+        out << int (i) << "\t" << f.name << "\t" << values.joinIntoString ("; ") << "\n";
+    }
+    return out;
+}
+
+juce::File docsPresets() { return docsTable().getSiblingFile ("TommyFX-presets.tsv"); }
+
+TEST_CASE ("The preset table shipped in the bundle is the plug-in's own", "[params]")
+{
+    // program numbers and names are stored by songs: never renumbered, new ones come last
+    REQUIRE (docsPresets().existsAsFile());
+    CHECK (docsPresets().loadFileAsString().replace ("\r\n", "\n") == presetTable());
+}
+
+TEST_CASE ("Every factory preset names real controls, in range; each sets every control; Dry is untouched")
+{
+    PluginProcessor p;
+    p.prepareToPlay (48000, 256);
+    std::set<juce::String> names;
+    for (int i = 0; i < p.getNumPrograms(); ++i)
+    {
+        const auto& f = presets::factory()[size_t (i)];
+        INFO (f.name);
+        CHECK (names.insert (f.name).second);
+        for (const auto& [id, v] : f.values)
+        {
+            auto* q = dynamic_cast<juce::RangedAudioParameter*> (p.state.getParameter (id));
+            REQUIRE (q != nullptr);
+            CHECK (v >= q->getNormalisableRange().start);
+            CHECK (v <= q->getNormalisableRange().end);
+        }
+        // from the one before to this: what it does not name is back at its default
+        p.chooseFactory (i);
+        CHECK (p.getCurrentProgram() == i);
+        CHECK (p.presetName() == juce::String (f.name));
+        CHECK_FALSE (p.presetChanged());
+        for (const auto* id : ids::all)
+        {
+            auto* q = p.state.getParameter (id);
+            float want = q->convertFrom0to1 (q->getDefaultValue());
+            for (const auto& [named, v] : f.values)
+                if (juce::String (named) == id)
+                    want = v;
+            CHECK (std::abs (q->convertFrom0to1 (q->getValue()) - want) < 0.01f * (1 + std::abs (want)));
+        }
+        const auto o = run (p, 48000, 1, sine (440));
+        bool finite = true;
+        for (const float x : o.l)
+            finite = finite && std::isfinite (x);
+        CHECK (finite);
+    }
+    p.chooseFactory (0); // Dry: every section off
+    for (const auto* on : { ids::eqOn, ids::compOn, ids::modOn, ids::delayOn, ids::verbOn })
+        CHECK (p.state.getParameter (on)->getValue() < 0.5f);
+}
+
+TEST_CASE ("The preset is kept with the project; a control moved afterwards is marked; the user's own are saved and read back")
+{
+    juce::TemporaryFile folder;
+    PluginProcessor::folderForTests = folder.getFile();
+    {
+        PluginProcessor p;
+        p.setCurrentProgram (3);
+        set (p, ids::verbMix, 33);
+        CHECK (p.presetChanged());
+        juce::MemoryBlock saved;
+        p.getStateInformation (saved);
+        PluginProcessor q;
+        q.setStateInformation (saved.getData(), int (saved.getSize()));
+        CHECK (q.getCurrentProgram() == 3);
+        CHECK (q.presetName() == "Plate Short");
+        CHECK (q.presetChanged());
+        CHECK (std::abs (q.state.getParameter (ids::verbMix)->convertFrom0to1 (q.state.getParameter (ids::verbMix)->getValue()) - 33) < 0.5f);
+        q.setCurrentProgram (3); // a host setting its program parameter to the same number: nothing changes
+        CHECK (std::abs (q.state.getParameter (ids::verbMix)->convertFrom0to1 (q.state.getParameter (ids::verbMix)->getValue()) - 33) < 0.5f);
+
+        CHECK (p.saveUser ("My Plate"));
+        CHECK (PluginProcessor::userPresets() == juce::StringArray { "My Plate" });
+        p.chooseFactory (0);
+        CHECK (p.loadUser ("My Plate"));
+        CHECK (p.presetName() == "My Plate");
+        CHECK_FALSE (p.presetChanged());
+        CHECK (p.state.getParameter (ids::verbOn)->getValue() > 0.5f);
+        CHECK (std::abs (p.state.getParameter (ids::verbMix)->convertFrom0to1 (p.state.getParameter (ids::verbMix)->getValue()) - 33) < 0.5f);
+        CHECK (PluginProcessor::deleteUser ("My Plate"));
+        CHECK (PluginProcessor::userPresets().isEmpty());
+    }
+    folder.getFile().deleteRecursively();
+    PluginProcessor::folderForTests = juce::File();
+}
+
 TEST_CASE ("The parameter table shipped in the bundle is the plug-in's own", "[params]")
 {
     // ids and display names are stored by songs and used by the host: they never change, new ones come last
@@ -600,4 +701,5 @@ TEST_CASE ("The parameter table shipped in the bundle is the plug-in's own", "[p
 TEST_CASE ("The parameter list", "[.params]")
 {
     CHECK (docsTable().replaceWithText (parameterTable()));
+    CHECK (docsPresets().replaceWithText (presetTable()));
 }

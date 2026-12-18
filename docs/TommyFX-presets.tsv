@@ -1,0 +1,14 @@
+program	name	values (id=value; every other control at its default)
+0	Dry	
+1	Room	verb_on=1; verb_type=3; verb_length=35; verb_pre_delay=5; verb_mix=18
+2	Hall	verb_on=1; verb_type=2; verb_length=55; verb_pre_delay=20; verb_mix=22
+3	Plate Short	verb_on=1; verb_type=4; verb_plate=0; verb_length=40; verb_mix=20
+4	Plate Long	verb_on=1; verb_type=4; verb_plate=2; verb_length=65; verb_pre_delay=15; verb_mix=22
+5	E-Piano Chorus	mod_on=1; mod_type=0; mod_rate=0.6; mod_depth=45; mod_mix=100; verb_on=1; verb_type=4; verb_plate=0; verb_length=40; verb_mix=12
+6	E-Piano Tremolo	mod_on=1; mod_type=3; mod_rate=4.5; mod_depth=40; mod_mix=100; verb_on=1; verb_type=4; verb_plate=0; verb_length=40; verb_mix=12
+7	E-Piano Auto-pan	mod_on=1; mod_type=4; mod_rate=3; mod_depth=60; mod_mix=70; verb_on=1; verb_type=4; verb_plate=0; verb_length=40; verb_mix=12
+8	Clav Wah	comp_on=1; comp_amount=30; mod_on=1; mod_type=5; mod_depth=45; mod_mix=100
+9	Guitar Slapback	delay_on=1; delay_note=0; delay_ms=110; delay_feedback=10; delay_tone=4000; delay_ping_pong=0; delay_mix=25
+10	Guitar Ping-Pong 1/4	delay_on=1; delay_note=6; delay_feedback=30; delay_mix=22; delay_ping_pong=1; verb_on=1; verb_type=4; verb_plate=0; verb_length=40; verb_mix=12
+11	Vocal	eq_on=1; eq_low_cut=100; eq_mid_hz=3000; eq_mid_db=2.5; eq_mid_q=0.8; eq_high_hz=10000; eq_high_db=2; comp_on=1; comp_amount=35; verb_on=1; verb_type=4; verb_plate=0; verb_length=45; verb_pre_delay=20; verb_mix=18
+12	Bass	eq_on=1; eq_low_cut=30; eq_low_hz=100; eq_low_db=1.5; comp_on=1; comp_amount=40
