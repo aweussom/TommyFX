@@ -11,6 +11,10 @@ The reverbs and the compressor are Airwindows' (MIT), built in, so there is noth
 | Delay | a note value at the song's tempo (from the host; 120 bpm without one) or milliseconds; each repeat darker; ping-pong |
 | Reverb | Cathedral, Guitar Hall, Verbity, Wood Room or Plate, and for Plate: short (Plate A), soft and dark (240) or big (140); length, pre-delay, tone, low cut, level |
 
+**What it is for.** It was made for playing along with Yamaha arranger styles (Genos, and older Tyros and PSR styles) in a fork of
+[JJazzLab](https://github.com/jjazzboss/JJazzLab): one copy on every track, set from the style's own effect settings, in place of a synthesizer's shared chorus and reverb.
+The table of its parameters is in the plug-in (`Contents/Resources/TommyFX-parameters.tsv`), so a host can set it by name. It is an ordinary VST3 effect, though, and plays in any host, for anything.
+
 - Every section is off in a new copy, and then the sound goes through untouched, bit for bit.
 - **Take hold of a control and its section switches on.** Automation and settings a host makes on its own (a style, say) do not: they switch
   on what they want themselves.
