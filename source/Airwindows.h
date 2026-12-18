@@ -9,7 +9,7 @@
 
 #define TOMMY_AIRWINDOWS(X) X (kCathedral5) X (kGuitarHall2) X (Verbity2) X (kPlate140) X (kPlate240) X (kPlateA) X (kWoodRoom) X (ButterComp2)
 
-#define TOMMY_DECLARE(n) AudioEffect* aw_create_##n (audioMasterCallback);
+#define TOMMY_DECLARE(n) AudioEffect* aw_create_##n (audioMasterCallback); void aw_copy_##n (AudioEffect& to, const AudioEffect& from);
 TOMMY_AIRWINDOWS (TOMMY_DECLARE)
 #undef TOMMY_DECLARE
 
@@ -19,4 +19,8 @@ namespace aw
 #define TOMMY_MAKE(n) inline std::unique_ptr<AudioEffect> make_##n() { return std::unique_ptr<AudioEffect> (aw_create_##n (nullptr)); }
 TOMMY_AIRWINDOWS (TOMMY_MAKE)
 #undef TOMMY_MAKE
+/** Copies one over another of the same kind (from make_<name>): allocates nothing. */
+#define TOMMY_COPY(n) inline void copy_##n (AudioEffect& to, const AudioEffect& from) { aw_copy_##n (to, from); }
+TOMMY_AIRWINDOWS (TOMMY_COPY)
+#undef TOMMY_COPY
 } // namespace aw

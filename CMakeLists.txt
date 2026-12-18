@@ -13,6 +13,10 @@ foreach(n IN LISTS AIRWINDOWS)
   target_sources(airwindows PRIVATE ${files})
   set_source_files_properties(${files} PROPERTIES COMPILE_DEFINITIONS "createEffectInstance=aw_create_${n}" INCLUDE_DIRECTORIES
     "${CMAKE_CURRENT_SOURCE_DIR}/engine/airwindows/${n}")
+  configure_file(source/AirwindowsCopy.cpp.in "${CMAKE_CURRENT_BINARY_DIR}/airwindows/${n}Copy.cpp" @ONLY)
+  target_sources(airwindows PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/airwindows/${n}Copy.cpp")
+  set_source_files_properties("${CMAKE_CURRENT_BINARY_DIR}/airwindows/${n}Copy.cpp" PROPERTIES INCLUDE_DIRECTORIES
+    "${CMAKE_CURRENT_SOURCE_DIR}/engine/airwindows/${n}")
 endforeach()
 tommy_engine_options(airwindows)
 target_compile_options(airwindows PRIVATE /w)

@@ -396,6 +396,41 @@ TEST_CASE ("Nothing old comes back: a reverb or a chorus taken up again starts e
         set (p, ids::verbType, 0);
         CHECK (peak (run (p, rate, 1, silence)) < 1e-5f);
     }
+    SECTION ("off, on and away again within the tail, then back: both of the type's halls rang (JJazzLab's case)")
+    {
+        PluginProcessor p;
+        set (p, ids::verbOn, 1);
+        set (p, ids::verbType, 0);
+        set (p, ids::verbLength, 100);
+        p.prepareToPlay (rate, 256);
+        run (p, rate, 1, music());
+        set (p, ids::verbOn, 0);
+        run (p, rate, 1, silence);
+        set (p, ids::verbOn, 1);
+        run (p, rate, 1, music());
+        run (p, rate, 0.5, silence);
+        set (p, ids::verbType, 5);
+        run (p, rate, 1, silence);
+        set (p, ids::verbType, 0);
+        CHECK (peak (run (p, rate, 1, silence)) < 1e-5f);
+    }
+    SECTION ("emptying a hall is fast enough for the audio thread")
+    {
+        PluginProcessor p;
+        set (p, ids::verbOn, 1);
+        p.prepareToPlay (rate, 256);
+        for (int i = 0; i < 6; ++i) // each change back takes up a ringing hall
+        {
+            set (p, ids::verbType, float (i % 2 == 0 ? 0 : 1));
+            run (p, rate, 0.2, music());
+        }
+        const auto t0 = juce::Time::getHighResolutionTicks();
+        set (p, ids::verbType, 0);
+        run (p, rate, 256 / rate, music());
+        const double ms = 1000 * juce::Time::highResolutionTicksToSeconds (juce::Time::getHighResolutionTicks() - t0);
+        WARN ("a block with a hall emptied: " << ms << " ms of " << 1000 * 256 / rate);
+        CHECK (ms < 1000 * 256 / rate / 2);
+    }
     SECTION ("the host's bypass, and back")
     {
         PluginProcessor p;

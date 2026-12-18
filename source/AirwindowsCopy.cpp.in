@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// AirwindowsCopy.cpp.in - CMake makes one of these for each Airwindows effect: it copies one over another of its kind. The classes hold
+// their whole state in plain members, no pointers, so a copy of an empty one empties another without allocating (Reverb.h).
+#include "@n@.h"
+
+void aw_copy_@n@ (AudioEffect& to, const AudioEffect& from)
+{
+    static_cast<@n@&> (to) = static_cast<const @n@&> (from);
+}

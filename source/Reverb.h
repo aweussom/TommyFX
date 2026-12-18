@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Reverb.h - seven Airwindows halls, plates and rooms, two of each, all made at the start so a change of type allocates nothing.
-// Two, because a hall switched away or off rings on unheard until it is empty: one taken up again then is the other, which is empty
-// (the user heard the old tail come back as "a slightly dull piano note", 2026-12-18).
+// Two, because a hall switched away or off rings on unheard until it is empty: one taken up again is the other, so the one fading out
+// keeps its tail. If that other still rings too (switched off, on and away again within the tail), an empty one is copied over it: one
+// untouched hall of each type is kept for that (the user heard the old tail come back as "a slightly dull piano note", 2026-12-18, and
+// JJazzLab found the second case at -68 dB).
 // Around them, ours: a pre-delay, a low cut in front (a bass drum keeps out of the hall), a high cut behind, and the level of the hall.
 #pragma once
 
@@ -37,6 +39,8 @@ public:
     {
         for (int slot = 0; slot < kSlots; ++slot)
             verbs_[size_t (slot)] = remake (slot / 2);
+        for (int type = 0; type < 7; ++type)
+            empty_[size_t (type)] = remake (type);
     }
 
     /** Allocates. */
@@ -47,6 +51,11 @@ public:
         {
             verbs_[size_t (slot)] = remake (slot / 2); // empty: no tail from before
             verbs_[size_t (slot)]->setSampleRate (float (rate));
+        }
+        for (int type = 0; type < 7; ++type)
+        {
+            empty_[size_t (type)] = remake (type);
+            empty_[size_t (type)]->setSampleRate (float (rate));
         }
         use_ = {};
         size_ = int (kLongestPreDelay * rate) + 4;
@@ -74,13 +83,8 @@ public:
         if (always || s.type != made_.type || s.length != made_.length)
         {
             const int type = std::clamp (s.type, 0, int (kTable.size()) - 1);
-            const auto& t = kTable[size_t (type)];
             for (int k = 0; k < 2; ++k)
-            {
-                auto& v = *verbs_[size_t (type * 2 + k)];
-                for (int i = 0; i < t.count; ++i)
-                    v.setParameter (i, i == t.length ? float (std::clamp (s.length, 0.0, t.longest)) : t.fixed[size_t (i)]);
-            }
+                apply (type * 2 + k, s.length);
         }
         made_ = s;
         s_ = s;
@@ -101,6 +105,11 @@ public:
             int slot = type * 2 + use_[size_t (type)];
             if (draining_[size_t (slot)] || slot == previous_)
                 use_[size_t (type)] ^= 1, slot ^= 1;
+            if (draining_[size_t (slot)]) // that one rings too: emptied
+            {
+                copy (type, *verbs_[size_t (slot)], *empty_[size_t (type)]);
+                apply (slot, s_.length);
+            }
             active_ = slot;
             draining_[size_t (slot)] = false;
         }
@@ -217,6 +226,28 @@ private:
         { 6, 0, { 0.4f, 0.5f, 0.25f, 0.5f, 0.75f, 1.0f }, 1.12, 1, 10 }, // kWoodRoom: as kCathedral5
     } };
 
+    /** The type's settings into one slot. */
+    void apply (int slot, double length)
+    {
+        const auto& t = kTable[size_t (slot / 2)];
+        auto& v = *verbs_[size_t (slot)];
+        for (int i = 0; i < t.count; ++i)
+            v.setParameter (i, i == t.length ? float (std::clamp (length, 0.0, t.longest)) : t.fixed[size_t (i)]);
+    }
+    /** An empty hall of the type over one that rings: allocates nothing. */
+    static void copy (int t, AudioEffect& to, const AudioEffect& from)
+    {
+        switch (t)
+        {
+            case Cathedral: return aw::copy_kCathedral5 (to, from);
+            case GuitarHall: return aw::copy_kGuitarHall2 (to, from);
+            case Verbity: return aw::copy_Verbity2 (to, from);
+            case Plate140: return aw::copy_kPlate140 (to, from);
+            case Plate240: return aw::copy_kPlate240 (to, from);
+            case PlateA: return aw::copy_kPlateA (to, from);
+            default: return aw::copy_kWoodRoom (to, from);
+        }
+    }
     static std::unique_ptr<AudioEffect> remake (int t)
     {
         switch (t)
@@ -235,6 +266,7 @@ private:
     double rate_ = 48000;
     int size_ = 1, at_ = 0;
     std::array<std::unique_ptr<AudioEffect>, kSlots> verbs_;
+    std::array<std::unique_ptr<AudioEffect>, 7> empty_; // one of each type, never run: copied over a slot to empty it
     std::array<int, 7> use_ {}; // which of a type's two is taken up next
     std::array<std::vector<float>, 2> line_, in_, wet_, old_, idle_;
     int active_ = -1, previous_ = -1; // the slot heard, and the one it takes over from
