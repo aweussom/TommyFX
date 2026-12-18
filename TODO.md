@@ -9,3 +9,9 @@
   be nicer.
 - The JJazzLab session (2026-12-18): the editor only ever opens as a floating window, in their VST host. A tall strip (about 240 wide,
   sections stacked) would suit several racks open beside the mixer; tabs suit one at a time. The user to choose.
+
+## For sampled Yamaha voices (2026-12-18; not urgent)
+
+- A guitar amp and speaker-cabinet emulation, "eventually" (the user). Electric guitars will be sampled both dry and through the keyboard's
+  own insert effect, never with reverb: the dry takes need an amp to be useful.
+- A few styles change insert-effect parameters during a pattern: a host has to send them as TommyFX parameter changes.
