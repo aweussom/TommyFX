@@ -356,6 +356,66 @@ TEST_CASE ("Every chorus keeps a stereo source stereo: a sound on the left only 
         }
 }
 
+TEST_CASE ("Nothing old comes back: a reverb or a chorus taken up again starts empty")
+{
+    // the user heard "a slightly dull piano note" while changing effects as a song played (2026-12-18): a hall switched off, or away
+    // from, rang on unheard, and came back when taken up again
+    const double rate = 48000;
+    const auto silence = [] (int, double) { return std::pair { 0.0f, 0.0f }; };
+    const auto peak = [] (const Out& o) {
+        float m = 0;
+        for (const auto* c : { &o.l, &o.r })
+            for (const float x : *c)
+                m = std::max (m, std::abs (x));
+        return m;
+    };
+    SECTION ("the reverb switched off and on again")
+    {
+        PluginProcessor p;
+        set (p, ids::verbOn, 1);
+        set (p, ids::verbType, 0); // the cathedral: the longest tail
+        set (p, ids::verbLength, 100);
+        p.prepareToPlay (rate, 256);
+        run (p, rate, 1, music());
+        set (p, ids::verbOn, 0);
+        run (p, rate, 1, silence);
+        set (p, ids::verbOn, 1);
+        CHECK (peak (run (p, rate, 1, silence)) < 1e-5f);
+    }
+    SECTION ("the reverb's type changed away and back")
+    {
+        PluginProcessor p;
+        set (p, ids::verbOn, 1);
+        set (p, ids::verbType, 0);
+        set (p, ids::verbLength, 100);
+        p.prepareToPlay (rate, 256);
+        run (p, rate, 1, music());
+        run (p, rate, 0.5, silence); // the plate taken up in silence: it hears nothing of the music
+        set (p, ids::verbType, 5);
+        run (p, rate, 1, silence);
+        set (p, ids::verbType, 0);
+        CHECK (peak (run (p, rate, 1, silence)) < 1e-5f);
+    }
+    SECTION ("a chorus after a tremolo")
+    {
+        PluginProcessor p;
+        set (p, ids::modOn, 1);
+        set (p, ids::modType, 0);
+        set (p, ids::modMix, 100);
+        p.prepareToPlay (rate, 256);
+        run (p, rate, 1, music());
+        set (p, ids::modType, 3);
+        run (p, rate, 0.5, silence);
+        for (const float chorus : { 0.0f, 6.0f, 9.0f, 10.0f })
+        {
+            set (p, ids::modType, chorus);
+            CHECK (peak (run (p, rate, 0.2, silence)) < 1e-6f);
+            set (p, ids::modType, 3);
+            run (p, rate, 0.1, silence);
+        }
+    }
+}
+
 TEST_CASE ("Switching a section on or off fades, so it never clicks")
 {
     const double rate = 48000;
@@ -734,3 +794,4 @@ TEST_CASE ("The parameter list", "[.params]")
     CHECK (docsTable().replaceWithText (parameterTable()));
     CHECK (docsPresets().replaceWithText (presetTable()));
 }
+

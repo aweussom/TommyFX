@@ -47,6 +47,20 @@ public:
 
     void process (float* l, float* r, int n)
     {
+        // the phaser, tremolo, auto-pan and wah leave the delay lines alone: what they hold is from the last chorus or flanger,
+        // and would be heard again when one of those is chosen; it starts empty instead
+        if (s_.type != lastType_)
+        {
+            const auto lines = [] (int t) { return t == Chorus || t == Flanger || t >= JunoI; };
+            if (lines (s_.type) && !lines (lastType_))
+            {
+                for (auto& line : line_)
+                    std::fill (line.begin(), line.end(), 0.0f);
+                delay_ = { -1, -1 };
+                lp1_ = lp2_ = hp_ = {};
+            }
+            lastType_ = s_.type;
+        }
         if (s_.type >= JunoI)
             return famous (l, r, n);
         const double step = s_.hz / rate_, depth = std::clamp (s_.depth, 0.0, 1.0), fb = std::clamp (s_.feedback, 0.0, 0.95), mix = std::clamp (s_.mix, 0.0, 1.0);
@@ -233,7 +247,7 @@ private:
 
     Settings s_;
     double rate_ = 48000, phase_ = 0, slow_ = 0, fast_ = 0;
-    int size_ = 1, at_ = 0;
+    int size_ = 1, at_ = 0, lastType_ = Chorus;
     std::array<std::vector<float>, 2> line_;
     std::array<double, 2> last_ {}, env_ {}, b1_ {}, b2_ {}, low1_ {}, low2_ {}, delay_ { -1, -1 };
     std::array<std::array<double, 6>, 2> allpass_ {};

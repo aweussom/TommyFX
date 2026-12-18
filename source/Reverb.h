@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Reverb.h - seven Airwindows halls, plates and rooms, all made at the start so a change of type allocates nothing.
+// Reverb.h - seven Airwindows halls, plates and rooms, two of each, all made at the start so a change of type allocates nothing.
+// Two, because a hall switched away or off rings on unheard until it is empty: one taken up again then is the other, which is empty
+// (the user heard the old tail come back as "a slightly dull piano note", 2026-12-18).
 // Around them, ours: a pre-delay, a low cut in front (a bass drum keeps out of the hall), a high cut behind, and the level of the hall.
 #pragma once
 
@@ -33,19 +35,20 @@ public:
 
     Reverb()
     {
-        verbs_ = { aw::make_kCathedral5(), aw::make_kGuitarHall2(), aw::make_Verbity2(), aw::make_kPlate140(), aw::make_kPlate240(), aw::make_kPlateA(),
-            aw::make_kWoodRoom() };
+        for (int slot = 0; slot < kSlots; ++slot)
+            verbs_[size_t (slot)] = remake (slot / 2);
     }
 
     /** Allocates. */
     void prepare (double rate, int block)
     {
         rate_ = rate;
-        for (size_t t = 0; t < verbs_.size(); ++t)
+        for (int slot = 0; slot < kSlots; ++slot)
         {
-            verbs_[t] = remake (int (t)); // empty: no tail from before
-            verbs_[t]->setSampleRate (float (rate));
+            verbs_[size_t (slot)] = remake (slot / 2); // empty: no tail from before
+            verbs_[size_t (slot)]->setSampleRate (float (rate));
         }
+        use_ = {};
         size_ = int (kLongestPreDelay * rate) + 4;
         for (auto& l : line_)
             l.assign (size_t (size_), 0.0f);
@@ -70,10 +73,14 @@ public:
             tone_.highCut (rate_, std::clamp (s.toneHz, 100.0, 0.45 * rate_));
         if (always || s.type != made_.type || s.length != made_.length)
         {
-            const auto& t = kTable[size_t (std::clamp (s.type, 0, int (kTable.size()) - 1))];
-            auto& v = *verbs_[size_t (std::clamp (s.type, 0, int (verbs_.size()) - 1))];
-            for (int i = 0; i < t.count; ++i)
-                v.setParameter (i, i == t.length ? float (std::clamp (s.length, 0.0, t.longest)) : t.fixed[size_t (i)]);
+            const int type = std::clamp (s.type, 0, int (kTable.size()) - 1);
+            const auto& t = kTable[size_t (type)];
+            for (int k = 0; k < 2; ++k)
+            {
+                auto& v = *verbs_[size_t (type * 2 + k)];
+                for (int i = 0; i < t.count; ++i)
+                    v.setParameter (i, i == t.length ? float (std::clamp (s.length, 0.0, t.longest)) : t.fixed[size_t (i)]);
+            }
         }
         made_ = s;
         s_ = s;
@@ -83,15 +90,19 @@ public:
         last then dies away unheard. */
     void process (float* l, float* r, int n)
     {
-        const int type = std::clamp (s_.type, 0, int (verbs_.size()) - 1);
-        if (type != active_)
+        const int type = std::clamp (s_.type, 0, int (kTable.size()) - 1);
+        if (active_ < 0 || active_ / 2 != type)
         {
             if (active_ >= 0 && previous_ < 0)
                 previous_ = active_, xf_ = 0;
             else if (active_ >= 0) // a third while the second still fades in: the second goes quiet
                 draining_[size_t (active_)] = true, quiet_[size_t (active_)] = 0;
-            active_ = type;
-            draining_[size_t (type)] = false;
+            // this type's hall, unless it still rings (draining, or fading out): then its other, which has had time to empty
+            int slot = type * 2 + use_[size_t (type)];
+            if (draining_[size_t (slot)] || slot == previous_)
+                use_[size_t (type)] ^= 1, slot ^= 1;
+            active_ = slot;
+            draining_[size_t (slot)] = false;
         }
         cleared_ = false;
         const int pre = int (std::clamp (s_.preDelay, 0.0, kLongestPreDelay) * rate_);
@@ -153,15 +164,16 @@ public:
 
 private:
     static constexpr double kFade = 0.05; // seconds from one type to the next
+    static constexpr int kSlots = 14;     // two of each type
 
-    /** One hall over in_, into out, at its level. */
-    void hall (int type, std::array<std::vector<float>, 2>& out, int n)
+    /** One hall (a slot: its type * 2 + which of the two) over in_, into out, at its level. */
+    void hall (int slot, std::array<std::vector<float>, 2>& out, int n)
     {
         std::copy (in_[0].begin(), in_[0].begin() + n, out[0].begin());
         std::copy (in_[1].begin(), in_[1].begin() + n, out[1].begin());
         float* io[2] { out[0].data(), out[1].data() };
-        verbs_[size_t (type)]->processReplacing (io, io, n);
-        const float gain = float (kTable[size_t (type)].gain);
+        verbs_[size_t (slot)]->processReplacing (io, io, n);
+        const float gain = float (kTable[size_t (slot / 2)].gain);
         for (auto& c : out)
             for (int i = 0; i < n; ++i)
                 c[size_t (i)] *= gain;
@@ -169,7 +181,7 @@ private:
     /** Every hall to be drained, but not heard, gets silence; a second of silence out of it and it is empty. */
     void drainOthers (int n)
     {
-        for (int t = 0; t < int (verbs_.size()); ++t)
+        for (int t = 0; t < kSlots; ++t)
             if (draining_[size_t (t)] && t != active_ && t != previous_)
             {
                 for (auto& c : idle_)
@@ -222,12 +234,13 @@ private:
     Settings s_, made_;
     double rate_ = 48000;
     int size_ = 1, at_ = 0;
-    std::array<std::unique_ptr<AudioEffect>, 7> verbs_;
+    std::array<std::unique_ptr<AudioEffect>, kSlots> verbs_;
+    std::array<int, 7> use_ {}; // which of a type's two is taken up next
     std::array<std::vector<float>, 2> line_, in_, wet_, old_, idle_;
-    int active_ = -1, previous_ = -1; // the type heard, and the one it takes over from
+    int active_ = -1, previous_ = -1; // the slot heard, and the one it takes over from
     float xf_ = 1;
-    std::array<bool, 7> draining_ {};
-    std::array<int, 7> quiet_ {};
+    std::array<bool, kSlots> draining_ {};
+    std::array<int, kSlots> quiet_ {};
     bool cleared_ = true;
     Biquad lowCut_, tone_;
 };
