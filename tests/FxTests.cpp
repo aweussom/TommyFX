@@ -575,6 +575,29 @@ TEST_CASE ("Nothing old comes back, whatever is switched in whatever order: rand
     WARN ("random sequences: " << checked << " checks");
 }
 
+TEST_CASE ("Everything off: the sound goes through bit for bit, with no latency, at almost no cost")
+{
+    // JJazzLab puts a TommyFX with every section off on the master of every song (2026-12-18)
+    const double rate = 48000;
+    PluginProcessor p;
+    for (const auto* id : { ids::eqOn, ids::compOn, ids::modOn, ids::delayOn, ids::verbOn })
+        set (p, id, 0);
+    p.prepareToPlay (rate, 256);
+    CHECK (p.getLatencySamples() == 0);
+    auto music_ = music();
+    std::vector<std::pair<float, float>> in;
+    const auto o = run (p, rate, 10, [&] (int i, double r) { // what went in, kept: music() draws new noise on every call
+        in.push_back (music_ (i, r));
+        return in.back();
+    });
+    size_t differ = 0;
+    for (size_t i = 0; i < o.l.size(); ++i)
+        differ += (o.l[i] != in[i].first) + (o.r[i] != in[i].second);
+    CHECK (differ == 0);
+    WARN ("everything off: " << 100 * o.load << " % of one core, with making the test's sound");
+    CHECK (o.load < 0.01);
+}
+
 TEST_CASE ("Switching a section on or off fades, so it never clicks")
 {
     const double rate = 48000;
