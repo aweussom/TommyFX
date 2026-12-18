@@ -16,3 +16,8 @@
 - Nothing is allocated, locked or printed on the audio thread.
 - `source/Eq.h` is for TommyMaster too (`../../common/TODO.md`).
 - The tests open no sound card: `common/build.ps1 effects/TommyFX -Test`.
+- `docs/TommyFX-parameters.tsv` is shipped in the bundle (`Contents/Resources`): JJazzLab builds its own rack from it, stores the ids and
+  addresses the host by display name. A test checks it is the plug-in's own; after a change, write it again with `Tests.exe "[.params]"`.
+  Its last column is the longest tail a section can give, for its on-switch. The host's 35th parameter, Bypass, is JUCE's and not in it.
+- The panel is a tall, narrow strip (the user, 2026-12-18): tabs standing down the left, their names on their side, two columns of
+  controls, the output below.

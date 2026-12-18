@@ -9,9 +9,11 @@ struct Place
     int section, row, column; // section: its tab, -1 for the output; row is not used; column within the section
     bool list = false;
 };
-// compact, for a rack on every track: the sections are tabs down the left, the open one's controls to the right, the output at the end
-constexpr int kMargin = 12, kTop = 48, kTabWidth = 168, kCell = 96, kHeight = 172, kColumns = 8;
-constexpr int kContentX = kMargin + kTabWidth + 6, kOutputX = kContentX + kColumns * kCell + 6;
+// a tall, narrow strip, for racks side by side: the sections are tabs standing down the left, their names on their side; the open one's
+// controls to the right in two columns; the output below
+constexpr int kMargin = 12, kTop = 48, kTabWidth = 40, kCell = 96, kRow = 104, kColumns = 2, kRows = 4, kTitle = 26;
+constexpr int kContentX = kMargin + kTabWidth + 6, kHeight = kTitle + kRows * kRow, kOutputY = kTop + kHeight + 8, kOutputHeight = kTitle + kRow;
+constexpr int kTabHeight = (kOutputY + kOutputHeight - kTop + 4) / 5; // the tabs run the whole height, so their names fit
 struct SectionPlace
 {
     const char *title, *on, *help;
@@ -63,7 +65,7 @@ PluginEditor::PluginEditor (PluginProcessor& p) : AudioProcessorEditor (p), proc
         const auto& s = kSections[i];
         auto& section = *sections_.emplace_back (std::make_unique<Section>());
         section.title = s.title;
-        section.area = { kMargin, kTop + int (i) * (kHeight / 5), kTabWidth, kHeight / 5 - 4 };
+        section.area = { kMargin, kTop + int (i) * kTabHeight, kTabWidth, kTabHeight - 4 };
         section.tab.onClick = [this, i] { open (int (i)); };
         section.tab.setTooltip (s.help);
         section.tab.setMouseCursor (juce::MouseCursor::PointingHandCursor);
@@ -77,8 +79,8 @@ PluginEditor::PluginEditor (PluginProcessor& p) : AudioProcessorEditor (p), proc
         auto& cell = *cells_.emplace_back (std::make_unique<Cell>());
         cell.name = place.name;
         cell.section = place.section;
-        cell.area = place.section < 0 ? juce::Rectangle<int> { kOutputX, kTop + 24, kCell, kHeight - 30 }
-                                      : juce::Rectangle<int> { kContentX + place.column * kCell, kTop + 24, kCell, kHeight - 30 };
+        cell.area = place.section < 0 ? juce::Rectangle<int> { kContentX + kCell / 2, kOutputY + kTitle, kCell, kRow - 4 }
+                                      : juce::Rectangle<int> { kContentX + place.column % kColumns * kCell, kTop + kTitle + place.column / kColumns * kRow, kCell, kRow - 4 };
         auto* parameter = p.state.getParameter (place.id);
         if (place.list)
         {
@@ -117,7 +119,7 @@ PluginEditor::PluginEditor (PluginProcessor& p) : AudioProcessorEditor (p), proc
         verbType_->onChange = [this] { showTime(); };
     showTime();
     open (processor_.page);
-    setSize (kOutputX + kCell + kMargin, kTop + kHeight + kMargin);
+    setSize (kContentX + kColumns * kCell + kMargin, kOutputY + kOutputHeight + kMargin);
 }
 
 PluginEditor::~PluginEditor() { setLookAndFeel (nullptr); }
@@ -158,18 +160,18 @@ void PluginEditor::resized()
     for (auto& s : sections_)
     {
         s->tab.setBounds (s->area);
-        s->on.setBounds (s->area.getX() + 8, s->area.getCentreY() - 11, 24 + 40, 22);
+        s->on.setBounds (s->area.getX() + 4, s->area.getY() + 6, s->area.getWidth() - 8, 22);
     }
     for (auto& c : cells_)
     {
         if (c->knob != nullptr)
             c->knob->setBounds (c->area.reduced (4, 0));
         else
-            c->list->setBounds (c->area.reduced (6, 0).withSizeKeepingCentre (c->area.getWidth() - 12, 28).translated (0, -20));
+            c->list->setBounds (c->area.getX() + 6, c->area.getY() + 26, c->area.getWidth() - 12, 28);
     }
     for (auto& c : cells_)
         if (c->list != nullptr && delayNote_ == c->list.get())
-            pingPong_.setBounds (c->area.getX() + 6, c->area.getCentreY() + 14, c->area.getWidth() - 6, 22);
+            pingPong_.setBounds (c->area.getX() + 6, c->area.getY() + 62, c->area.getWidth() - 6, 22);
 }
 
 void PluginEditor::paint (juce::Graphics& g)
@@ -180,8 +182,8 @@ void PluginEditor::paint (juce::Graphics& g)
     g.setFont (juce::FontOptions (22.0f, juce::Font::bold));
     g.drawText ("TOMMYFX", kMargin, 10, 140, 26, juce::Justification::centredLeft);
     g.setColour (dim);
-    g.setFont (juce::FontOptions (13.0f));
-    g.drawText ("Effects for one track, in the order of the tabs.", kMargin + 130, 10, 500, 26, juce::Justification::centredLeft);
+    g.setFont (juce::FontOptions (12.0f));
+    g.drawText ("one track", getWidth() - kMargin - 100, 10, 100, 26, juce::Justification::centredRight);
     auto box = [&] (juce::Rectangle<int> b, const char* title) {
         g.setColour (panel);
         g.fillRoundedRectangle (b.toFloat(), 6.0f);
@@ -200,11 +202,15 @@ void PluginEditor::paint (juce::Graphics& g)
         g.setColour (open ? accent : panelEdge);
         g.drawRoundedRectangle (s.area.toFloat().reduced (0.5f), 5.0f, open ? 1.5f : 1.0f);
         g.setColour (open ? text : dim);
-        g.setFont (juce::FontOptions (12.5f, juce::Font::bold));
-        g.drawText (s.title, s.area.withTrimmedLeft (8 + 64 + 6), juce::Justification::centredLeft);
+        g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
+        // the name stands on its side, read from below, under the switch
+        const auto room = s.area.withTrimmedTop (32).toFloat();
+        juce::Graphics::ScopedSaveState keep (g);
+        g.addTransform (juce::AffineTransform::rotation (-juce::MathConstants<float>::halfPi, room.getCentreX(), room.getCentreY()));
+        g.drawText (s.title, juce::Rectangle<float> (room.getHeight(), room.getWidth()).withCentre (room.getCentre()), juce::Justification::centred);
     }
     box ({ kContentX, kTop, kColumns * kCell, kHeight }, kSections[size_t (processor_.page)].title);
-    box ({ kOutputX, kTop, kCell, kHeight }, "OUTPUT");
+    box ({ kContentX, kOutputY, kColumns * kCell, kOutputHeight }, "OUTPUT");
     g.setColour (text);
     g.setFont (juce::FontOptions (13.5f));
     for (auto& c : cells_)

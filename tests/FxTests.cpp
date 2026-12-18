@@ -537,10 +537,40 @@ TEST_CASE ("The tail the host is told covers every hall at its longest, and noth
 }
 
 // the parameters for a host: id, name, range, default and the values of a list, as a tab-separated file in TOMMY_OUT
-TEST_CASE ("The parameter list", "[.params]")
+namespace
+{
+/** The longest tail a section can give, for its on-switch: every other section off, the section at its longest. */
+double longestTail (const juce::String& onId)
 {
     PluginProcessor p;
-    juce::String out = "id\tname\tmin\tmax\tdefault\tunit or values\n";
+    p.prepareToPlay (48000, 256);
+    double longest = 0;
+    if (onId == ids::delayOn)
+    {
+        set (p, ids::delayOn, 1);
+        set (p, ids::delayNote, 0);
+        set (p, ids::delayMs, 2000);
+        set (p, ids::delayFeedback, 95);
+        longest = p.getTailLengthSeconds();
+    }
+    if (onId == ids::verbOn)
+        for (int type = 0; type < 5; ++type)
+            for (int plate = 0; plate < 3; ++plate)
+            {
+                set (p, ids::verbOn, 1);
+                set (p, ids::verbType, float (type));
+                set (p, ids::verbPlate, float (plate));
+                set (p, ids::verbLength, 100);
+                longest = std::max (longest, p.getTailLengthSeconds());
+            }
+    return longest;
+}
+
+/** The table the host reads from the bundle (Contents/Resources) and the docs hold. */
+juce::String parameterTable()
+{
+    PluginProcessor p;
+    juce::String out = "id\tname\tmin\tmax\tdefault\tunit or values\tlongest tail s\n";
     for (auto* parameter : p.getParameters())
     {
         auto* q = dynamic_cast<juce::RangedAudioParameter*> (parameter);
@@ -551,8 +581,23 @@ TEST_CASE ("The parameter list", "[.params]")
             values = c->choices.joinIntoString (" | ");
         if (dynamic_cast<juce::AudioParameterBool*> (q) != nullptr)
             values = "off | on";
+        const double tail = q->getParameterID().endsWith ("_on") ? longestTail (q->getParameterID()) : 0;
         out << q->getParameterID() << "\t" << q->getName (100) << "\t" << range.start << "\t" << range.end << "\t"
-            << q->convertFrom0to1 (q->getDefaultValue()) << "\t" << values << "\n";
+            << q->convertFrom0to1 (q->getDefaultValue()) << "\t" << values << "\t" << (tail > 0 ? juce::String (tail, 2) : juce::String()) << "\n";
     }
-    CHECK (juce::File (juce::SystemStats::getEnvironmentVariable ("TOMMY_OUT", {})).getChildFile ("TommyFX-parameters.tsv").replaceWithText (out));
+    return out;
+}
+juce::File docsTable() { return juce::File (__FILE__).getParentDirectory().getSiblingFile ("docs").getChildFile ("TommyFX-parameters.tsv"); }
+}
+
+TEST_CASE ("The parameter table shipped in the bundle is the plug-in's own", "[params]")
+{
+    // ids and display names are stored by songs and used by the host: they never change, new ones come last
+    REQUIRE (docsTable().existsAsFile());
+    CHECK (docsTable().loadFileAsString().replace ("\r\n", "\n") == parameterTable());
+}
+
+TEST_CASE ("The parameter list", "[.params]")
+{
+    CHECK (docsTable().replaceWithText (parameterTable()));
 }
