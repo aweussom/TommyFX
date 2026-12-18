@@ -23,15 +23,27 @@ private:
         std::unique_ptr<State::ComboBoxAttachment> listAttachment;
         juce::Rectangle<int> area;
         const char* name = "";
+        int section = -1;
+    };
+    struct Tab final : juce::Component, juce::SettableTooltipClient
+    {
+        std::function<void()> onClick;
+        void mouseDown (const juce::MouseEvent&) override
+        {
+            if (onClick)
+                onClick();
+        }
     };
     struct Section
     {
         const char* title;
+        Tab tab; // the whole tab: a click opens it; drawn by the editor
         juce::ToggleButton on;
         std::unique_ptr<State::ButtonAttachment> onAttachment;
         juce::Rectangle<int> area;
     };
     void showTime();
+    void open (int section);
 
     PluginProcessor& processor_;
     tw::LookAndFeel look_;

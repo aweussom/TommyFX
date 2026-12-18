@@ -6,21 +6,22 @@ namespace
 struct Place
 {
     const char *id, *name, *help;
-    int section, row, column; // column in cells of the row
+    int section, row, column; // section: its tab, -1 for the output; row is not used; column within the section
     bool list = false;
 };
-constexpr int kMargin = 16, kTop = 76, kCell = 104, kRow = 178, kHead = 30;
+// compact, for a rack on every track: the sections are tabs down the left, the open one's controls to the right, the output at the end
+constexpr int kMargin = 12, kTop = 48, kTabWidth = 168, kCell = 96, kHeight = 172, kColumns = 8;
+constexpr int kContentX = kMargin + kTabWidth + 6, kOutputX = kContentX + kColumns * kCell + 6;
 struct SectionPlace
 {
     const char *title, *on, *help;
-    int row, column, width; // in cells
 };
 constexpr SectionPlace kSections[] {
-    { "EQUALIZER", ids::eqOn, "Low cut, low shelf, a bell and a high shelf. A band at 0 dB does nothing.", 0, 0, 8 },
-    { "COMPRESSOR", ids::compOn, "Airwindows ButterComp2: evens out the level, gently.", 0, 8, 2 },
-    { "MODULATION", ids::modOn, "Chorus, flanger, phaser, tremolo, auto-pan or a wah that opens with the level.", 1, 0, 5 },
-    { "DELAY", ids::delayOn, "Echoes in time with the song. Each repeat is darker than the last.", 1, 5, 5 },
-    { "REVERB", ids::verbOn, "Halls, a room and three plates by Airwindows. The low cut keeps the bass drum out.", 2, 0, 7 },
+    { "EQUALIZER", ids::eqOn, "Low cut, low shelf, a bell and a high shelf. A band at 0 dB does nothing." },
+    { "COMPRESSOR", ids::compOn, "Airwindows ButterComp2: evens out the level, gently." },
+    { "MODULATION", ids::modOn, "Chorus, flanger, phaser, tremolo, auto-pan or a wah that opens with the level." },
+    { "DELAY", ids::delayOn, "Echoes in time with the song. Each repeat is darker than the last." },
+    { "REVERB", ids::verbOn, "Halls, a room and three plates by Airwindows. The low cut keeps the bass drum out." },
 };
 constexpr Place kPlaces[] {
     { ids::eqLowCut, "Low Cut", "Takes away what is below. 20 Hz is off.", 0, 0, 0 },
@@ -31,19 +32,19 @@ constexpr Place kPlaces[] {
     { ids::eqMidQ, "Width", "The bell's Q: higher is narrower.", 0, 0, 5 },
     { ids::eqHighHz, "High Freq", "Where the high shelf starts.", 0, 0, 6 },
     { ids::eqHighDb, "High", "Raises or lowers what is above the high frequency.", 0, 0, 7 },
-    { ids::compAmount, "Amount", "How hard it compresses.", 1, 0, 8 },
-    { ids::compMix, "Mix", "Less than 100 % blends in the sound as it came: parallel compression.", 1, 0, 9 },
+    { ids::compAmount, "Amount", "How hard it compresses.", 1, 0, 0 },
+    { ids::compMix, "Mix", "Less than 100 % blends in the sound as it came: parallel compression.", 1, 0, 1 },
     { ids::output, "Output", "The level out of the whole plug-in.", -1, 2, 8 },
     { ids::modType, "Type", "Which modulation.", 2, 1, 0, true },
     { ids::modRate, "Rate", "How fast it moves.", 2, 1, 1 },
     { ids::modDepth, "Depth", "How far it moves. For the wah: how easily it opens.", 2, 1, 2 },
     { ids::modFeedback, "Feedback", "Chorus, flanger and phaser: what comes out goes in again. Stronger, more metallic.", 2, 1, 3 },
     { ids::modMix, "Mix", "How much is heard. For auto-pan: how far apart the two sides go.", 2, 1, 4 },
-    { ids::delayNote, "Time", "A note value at the song's tempo, or Free for the milliseconds.", 3, 1, 5, true },
-    { ids::delayMs, "ms", "The time when Time is Free.", 3, 1, 6 },
-    { ids::delayFeedback, "Repeats", "How much of each echo comes back.", 3, 1, 7 },
-    { ids::delayTone, "Tone", "How dark the echoes are.", 3, 1, 8 },
-    { ids::delayMix, "Level", "How loud the echoes are. The sound itself stays.", 3, 1, 9 },
+    { ids::delayNote, "Time", "A note value at the song's tempo, or Free for the milliseconds.", 3, 1, 0, true },
+    { ids::delayMs, "ms", "The time when Time is Free.", 3, 1, 1 },
+    { ids::delayFeedback, "Repeats", "How much of each echo comes back.", 3, 1, 2 },
+    { ids::delayTone, "Tone", "How dark the echoes are.", 3, 1, 3 },
+    { ids::delayMix, "Level", "How loud the echoes are. The sound itself stays.", 3, 1, 4 },
     { ids::verbType, "Type", "Which hall, room or plate.", 4, 2, 0, true },
     { ids::verbPlate, "Plate", "Which plate: short, soft and dark, or big.", 4, 2, 1, true },
     { ids::verbLength, "Length", "How long it rings.", 4, 2, 2 },
@@ -57,12 +58,17 @@ constexpr Place kPlaces[] {
 PluginEditor::PluginEditor (PluginProcessor& p) : AudioProcessorEditor (p), processor_ (p)
 {
     setLookAndFeel (&look_);
-    for (const auto& s : kSections)
+    for (size_t i = 0; i < std::size (kSections); ++i)
     {
+        const auto& s = kSections[i];
         auto& section = *sections_.emplace_back (std::make_unique<Section>());
         section.title = s.title;
-        section.area = { kMargin + s.column * kCell, kTop + s.row * kRow, s.width * kCell, kRow - 10 };
-        section.on.setTooltip (juce::String (s.help) + " On or off.");
+        section.area = { kMargin, kTop + int (i) * (kHeight / 5), kTabWidth, kHeight / 5 - 4 };
+        section.tab.onClick = [this, i] { open (int (i)); };
+        section.tab.setTooltip (s.help);
+        section.tab.setMouseCursor (juce::MouseCursor::PointingHandCursor);
+        addAndMakeVisible (section.tab);
+        section.on.setTooltip ("On or off. Taking hold of a control switches it on.");
         addAndMakeVisible (section.on);
         section.onAttachment = std::make_unique<State::ButtonAttachment> (p.state, s.on, section.on);
     }
@@ -70,7 +76,9 @@ PluginEditor::PluginEditor (PluginProcessor& p) : AudioProcessorEditor (p), proc
     {
         auto& cell = *cells_.emplace_back (std::make_unique<Cell>());
         cell.name = place.name;
-        cell.area = { kMargin + place.column * kCell, kTop + place.row * kRow + kHead, kCell, kRow - kHead - 14 };
+        cell.section = place.section;
+        cell.area = place.section < 0 ? juce::Rectangle<int> { kOutputX, kTop + 24, kCell, kHeight - 30 }
+                                      : juce::Rectangle<int> { kContentX + place.column * kCell, kTop + 24, kCell, kHeight - 30 };
         auto* parameter = p.state.getParameter (place.id);
         if (place.list)
         {
@@ -108,10 +116,26 @@ PluginEditor::PluginEditor (PluginProcessor& p) : AudioProcessorEditor (p), proc
     if (verbType_ != nullptr)
         verbType_->onChange = [this] { showTime(); };
     showTime();
-    setSize (2 * kMargin + 10 * kCell, kTop + 3 * kRow + 6);
+    open (processor_.page);
+    setSize (kOutputX + kCell + kMargin, kTop + kHeight + kMargin);
 }
 
 PluginEditor::~PluginEditor() { setLookAndFeel (nullptr); }
+
+void PluginEditor::open (int section)
+{
+    processor_.page = section;
+    for (auto& c : cells_)
+    {
+        const bool shown = c->section < 0 || c->section == section;
+        if (c->knob != nullptr)
+            c->knob->setVisible (shown);
+        else
+            c->list->setVisible (shown);
+    }
+    pingPong_.setVisible (section == 3);
+    repaint();
+}
 
 void PluginEditor::showTime()
 {
@@ -132,7 +156,10 @@ void PluginEditor::showTime()
 void PluginEditor::resized()
 {
     for (auto& s : sections_)
-        s->on.setBounds (s->area.getX() + 8, s->area.getY() + 4, 24 + 40, 22);
+    {
+        s->tab.setBounds (s->area);
+        s->on.setBounds (s->area.getX() + 8, s->area.getCentreY() - 11, 24 + 40, 22);
+    }
     for (auto& c : cells_)
     {
         if (c->knob != nullptr)
@@ -151,28 +178,39 @@ void PluginEditor::paint (juce::Graphics& g)
     g.fillAll (background);
     g.setColour (text);
     g.setFont (juce::FontOptions (22.0f, juce::Font::bold));
-    g.drawText ("TOMMYFX", kMargin, 16, 300, 26, juce::Justification::centredLeft);
+    g.drawText ("TOMMYFX", kMargin, 10, 140, 26, juce::Justification::centredLeft);
     g.setColour (dim);
     g.setFont (juce::FontOptions (13.0f));
-    g.drawText ("Effects for one track: equalizer, compressor, modulation, delay and reverb, in that order.", kMargin, 42, 700, 18,
-        juce::Justification::centredLeft);
+    g.drawText ("Effects for one track, in the order of the tabs.", kMargin + 130, 10, 500, 26, juce::Justification::centredLeft);
     auto box = [&] (juce::Rectangle<int> b, const char* title) {
-        b = b.reduced (3, 0);
         g.setColour (panel);
         g.fillRoundedRectangle (b.toFloat(), 6.0f);
         g.setColour (panelEdge);
         g.drawRoundedRectangle (b.toFloat(), 6.0f, 1.0f);
         g.setColour (dim);
         g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
-        g.drawText (title, b.withHeight (kHead), juce::Justification::centred);
+        g.drawText (title, b.withHeight (26), juce::Justification::centred);
     };
-    for (auto& s : sections_)
-        box (s->area, s->title);
-    box ({ kMargin + 8 * kCell, kTop + 2 * kRow, kCell, kRow - 10 }, "OUTPUT");
+    for (size_t i = 0; i < sections_.size(); ++i)
+    {
+        const auto& s = *sections_[i];
+        const bool open = int (i) == processor_.page;
+        g.setColour (open ? moduleOn : module);
+        g.fillRoundedRectangle (s.area.toFloat(), 5.0f);
+        g.setColour (open ? accent : panelEdge);
+        g.drawRoundedRectangle (s.area.toFloat().reduced (0.5f), 5.0f, open ? 1.5f : 1.0f);
+        g.setColour (open ? text : dim);
+        g.setFont (juce::FontOptions (12.5f, juce::Font::bold));
+        g.drawText (s.title, s.area.withTrimmedLeft (8 + 64 + 6), juce::Justification::centredLeft);
+    }
+    box ({ kContentX, kTop, kColumns * kCell, kHeight }, kSections[size_t (processor_.page)].title);
+    box ({ kOutputX, kTop, kCell, kHeight }, "OUTPUT");
     g.setColour (text);
     g.setFont (juce::FontOptions (13.5f));
     for (auto& c : cells_)
     {
+        if (c->section >= 0 && c->section != processor_.page)
+            continue;
         if (c->knob != nullptr)
         {
             const auto b = c->knob->getBounds();

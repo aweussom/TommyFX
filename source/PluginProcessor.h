@@ -68,6 +68,7 @@ public:
     void setStateInformation (const void*, int) override;
 
     juce::AudioProcessorValueTreeState state;
+    int page = 0; // the tab open on the panel, while the plug-in lives; not saved
 
     /** The tempo when the host gives none. */
     static constexpr double kDefaultBpm = 120;
