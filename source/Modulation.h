@@ -36,7 +36,7 @@ public:
         for (auto& l : line_)
             std::fill (l.begin(), l.end(), 0.0f);
         phase_ = 0, at_ = 0;
-        last_ = env_ = b1_ = b2_ = {};
+        last_ = env_ = b1_ = b2_ = low1_ = low2_ = {};
         for (auto& a : allpass_)
             a.fill (0);
         delay_ = { -1, -1 };
@@ -93,11 +93,18 @@ public:
                         double& e = env_[size_t (c)];
                         e += (m - e) * (m > e ? 1 / (0.008 * rate_) : 1 / (0.18 * rate_));
                         const double f = std::min (350 * std::pow (7.0, std::min (1.0, e * 8 * depth)), 0.45 * rate_), g = std::tan (M_PI * f / rate_), k = 0.22;
+                        // below kWahBody Hz the sound goes past the wah, so it keeps its body
+                        const double gl = std::tan (M_PI * kWahBody / rate_), kl = 1.4142;
+                        double &l1 = low1_[size_t (c)], &l2 = low2_[size_t (c)];
+                        const double hl = (x - (kl + gl) * l1 - l2) / (1 + gl * (gl + kl)), bl = gl * hl + l1, body = gl * bl + l2;
+                        l1 = gl * hl + bl;
+                        l2 = gl * bl + body;
+                        const double rest = x - body;
                         double &s1 = b1_[size_t (c)], &s2 = b2_[size_t (c)];
-                        const double h = (x - (k + g) * s1 - s2) / (1 + g * (g + k)), b = g * h + s1, lo = g * b + s2;
+                        const double h = (rest - (k + g) * s1 - s2) / (1 + g * (g + k)), b = g * h + s1, lo = g * b + s2;
                         s1 = g * h + b;
                         s2 = g * b + lo;
-                        y = x * (1 - mix) + (b * 0.9 + lo * 0.25) * mix;
+                        y = x * (1 - mix) + (body + b * kWahBand + lo * kWahLow) * mix;
                     }
                 }
                 io[c][i] = float (y);
@@ -107,6 +114,10 @@ public:
     }
 
 private:
+    // the wah: below kWahBody Hz goes past it, kWahLow of what is under its band and kWahBand of the band come out; the user chose this by
+    // ear on the Clavinet (D, 2026-12-18): the first, with all of it through the band, took the body away
+    static constexpr double kWahBody = 400, kWahLow = 0.6, kWahBand = 0.45;
+
     double read (int c, double d) const
     {
         const double q = at_ - d + size_;
@@ -120,7 +131,7 @@ private:
     double rate_ = 48000, phase_ = 0;
     int size_ = 1, at_ = 0;
     std::array<std::vector<float>, 2> line_;
-    std::array<double, 2> last_ {}, env_ {}, b1_ {}, b2_ {}, delay_ { -1, -1 };
+    std::array<double, 2> last_ {}, env_ {}, b1_ {}, b2_ {}, low1_ {}, low2_ {}, delay_ { -1, -1 };
     std::array<std::array<double, 6>, 2> allpass_ {};
 };
 } // namespace fx

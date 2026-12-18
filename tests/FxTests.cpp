@@ -362,6 +362,24 @@ TEST_CASE ("A change of reverb type glides, and the last one dies away unheard")
     }
 }
 
+TEST_CASE ("The wah keeps the body of the sound")
+{
+    const double rate = 48000;
+    for (const double hz : { 100.0, 250.0 })
+    {
+        PluginProcessor p;
+        set (p, ids::modOn, 1);
+        set (p, ids::modType, 5);
+        set (p, ids::modDepth, 100);
+        set (p, ids::modMix, 100);
+        p.prepareToPlay (rate, 256);
+        const auto o = run (p, rate, 2, sine (hz));
+        const double change = db (o.l, 1, 2, rate) - 20 * std::log10 (0.25 / std::sqrt (2.0));
+        WARN (hz << " Hz through the wah: " << change << " dB");
+        CHECK (change > -4);
+    }
+}
+
 TEST_CASE ("The state comes back")
 {
     PluginProcessor p, q;
