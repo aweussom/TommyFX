@@ -9,9 +9,11 @@ The reverbs and the compressor are Airwindows' (MIT), built in, so there is noth
 | Compressor | Airwindows ButterComp2: amount, and mix for parallel compression |
 | Modulation | chorus, flanger, phaser, tremolo, auto-pan, or a wah that opens with the level |
 | Delay | a note value at the song's tempo (from the host; 120 bpm without one) or milliseconds; each repeat darker; ping-pong |
-| Reverb | Cathedral, Guitar Hall, Verbity, Plate 140, Plate 240, Plate A, Wood Room; length, pre-delay, tone, low cut, level |
+| Reverb | Cathedral, Guitar Hall, Verbity, Wood Room or Plate, and for Plate: short (Plate A), soft and dark (240) or big (140); length, pre-delay, tone, low cut, level |
 
 - Every section is off in a new copy, and then the sound goes through untouched, bit for bit.
+- **Take hold of a control and its section switches on.** Automation and settings a host makes on its own (a style, say) do not: they switch
+  on what they want themselves.
 - **Delay** and **reverb** add to the sound; their **Level** is how loud the echoes or the hall are, and the sound itself stays. Put TommyFX on
   the track itself, not on a send.
 - **The reverb's low cut** starts at 200 Hz, so a bass drum stays out of the hall.

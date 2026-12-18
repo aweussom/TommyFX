@@ -41,5 +41,6 @@ private:
     std::unique_ptr<State::ButtonAttachment> pingPongAttachment_;
     juce::Slider* delayMs_ = nullptr;
     juce::ComboBox* delayNote_ = nullptr;
+    juce::ComboBox *verbType_ = nullptr, *verbPlate_ = nullptr;
     juce::TooltipWindow tips_ { this };
 };

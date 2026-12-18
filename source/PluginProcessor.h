@@ -20,20 +20,32 @@ inline constexpr const char *eqOn = "eq_on", *eqLowCut = "eq_low_cut", *eqLowHz 
                             *delayPingPong = "delay_ping_pong", *delayMix = "delay_mix",
                             *verbOn = "verb_on", *verbType = "verb_type", *verbLength = "verb_length", *verbPreDelay = "verb_pre_delay", *verbTone = "verb_tone",
                             *verbLowCut = "verb_low_cut", *verbMix = "verb_mix",
-                            *output = "output";
+                            *output = "output", *verbPlate = "verb_plate";
 inline constexpr std::array all { eqOn, eqLowCut, eqLowHz, eqLowDb, eqMidHz, eqMidDb, eqMidQ, eqHighHz, eqHighDb, compOn, compAmount, compMix, modOn, modType,
     modRate, modDepth, modFeedback, modMix, delayOn, delayNote, delayMs, delayFeedback, delayTone, delayPingPong, delayMix, verbOn, verbType, verbLength,
-    verbPreDelay, verbTone, verbLowCut, verbMix, output };
+    verbPreDelay, verbTone, verbLowCut, verbMix, output, verbPlate };
 } // namespace ids
+
+/** The reverb types on the panel, and the three plates behind "Plate". Saved in projects: new ones at the end. */
+inline constexpr const char* kReverbTypes[] { "Cathedral", "Guitar Hall", "Verbity", "Wood Room", "Plate" };
+inline constexpr const char* kPlates[] { "Short (A)", "Soft (240)", "Big (140)" };
+/** Which of fx::Reverb's seven a type and a plate mean. */
+inline int hallOf (int type, int plate)
+{
+    constexpr int halls[] { fx::Reverb::Cathedral, fx::Reverb::GuitarHall, fx::Reverb::Verbity, fx::Reverb::WoodRoom };
+    constexpr int plates[] { fx::Reverb::PlateA, fx::Reverb::Plate240, fx::Reverb::Plate140 };
+    return type < 4 ? halls[std::clamp (type, 0, 3)] : plates[std::clamp (plate, 0, 2)];
+}
 
 /** The note values of the delay; "Free" uses the milliseconds. Saved in projects: new ones at the end. */
 inline constexpr const char* kNotes[] { "Free", "1/16", "1/8 triplet", "1/8", "1/8 dotted", "1/4 triplet", "1/4", "1/4 dotted", "1/2", "1/2 dotted", "1/1" };
 inline constexpr double kBeats[] { 0, 0.25, 1.0 / 3, 0.5, 0.75, 2.0 / 3, 1, 1.5, 2, 3, 4 };
 
-class PluginProcessor final : public juce::AudioProcessor
+class PluginProcessor final : public juce::AudioProcessor, private juce::AudioProcessorParameter::Listener
 {
 public:
     PluginProcessor();
+    ~PluginProcessor() override;
 
     void prepareToPlay (double rate, int block) override;
     void releaseResources() override {}
@@ -63,6 +75,9 @@ public:
     double delaySeconds (double bpm) const;
 
 private:
+    // a user who takes hold of a section's control switches the section on; automation and a host's own settings do not (they make no gesture)
+    void parameterValueChanged (int, float) override {}
+    void parameterGestureChanged (int index, bool starting) override;
     static constexpr int kChunk = 512; // the Airwindows effects and the reverb's buffers take at most this
     void apply (double bpm);
     float get (const char* id) const { return raw_[size_t (std::find (ids::all.begin(), ids::all.end(), id) - ids::all.begin())]->load(); }

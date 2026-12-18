@@ -4,6 +4,9 @@
 - Saved in projects, so never renamed or reordered: the parameter ids in `source/PluginProcessor.h`, the items of every list (modulation types,
   delay notes, reverb types: new ones at the end), the plug-in code `TmFx`.
 - Off is off: with every section off the sound goes through bit for bit (a test). A new copy has every section off.
+- A user's gesture on a section's control switches the section on (`parameterGestureChanged`); a value with no gesture (automation, a host
+  setting it for a style) does not. The section is the id's prefix: `verb_length` belongs to `verb_on`. Keep that naming for new ids.
+- The reverb list shows five types; Plate takes its plate from `verb_plate`. `hallOf` maps both to the seven of `fx::Reverb`.
 - `engine/airwindows/` is Airwindows' code, copied as it is; the one change is in `CREDITS.md`. Settings that choose a sound go in the table in
   `source/Reverb.h`, not into their files. They all define the same global names: each is compiled with `createEffectInstance` renamed
   (`CMakeLists.txt`), and the classes are made only through `source/Airwindows.h`.

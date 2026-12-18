@@ -44,6 +44,19 @@ Out run (PluginProcessor& p, double rate, double seconds, Source source, int blo
     o.load = juce::Time::highResolutionTicksToSeconds (juce::Time::getHighResolutionTicks() - t0) / (n / rate);
     return o;
 }
+/** Chooses one of fx::Reverb's seven, by type and plate. */
+void hall (PluginProcessor& p, int t)
+{
+    for (int type = 0; type < int (std::size (kReverbTypes)); ++type)
+        for (int plate = 0; plate < int (std::size (kPlates)); ++plate)
+            if (hallOf (type, plate) == t)
+            {
+                set (p, ids::verbType, float (type));
+                set (p, ids::verbPlate, float (plate));
+                return;
+            }
+}
+
 auto sine (double hz, float level = 0.25f)
 {
     return [=] (int i, double rate) {
@@ -135,7 +148,9 @@ TEST_CASE ("Every effect, every type, at every sample rate: finite, and not much
             {
                 PluginProcessor p;
                 set (p, c.on, 1);
-                if (c.choice != nullptr)
+                if (c.choice == ids::verbType)
+                    hall (p, k);
+                else if (c.choice != nullptr)
                     set (p, c.choice, float (k));
                 set (p, ids::eqLowDb, 6);
                 set (p, ids::eqMidDb, -6);
@@ -222,7 +237,7 @@ TEST_CASE ("Each hall rings, longer with more length, and its level is that of t
         {
             PluginProcessor p;
             set (p, ids::verbOn, 1);
-            set (p, ids::verbType, float (type));
+            hall (p, type);
             set (p, ids::verbLength, length);
             set (p, ids::verbLowCut, 20);
             set (p, ids::verbMix, 100);
@@ -344,7 +359,7 @@ TEST_CASE ("A change of reverb type glides, and the last one dies away unheard")
     Out o;
     for (const float type : { 0.0f, 2.0f, 5.0f, 2.0f })
     {
-        set (p, ids::verbType, type);
+        hall (p, int (type));
         const auto part = run (p, rate, 0.5, sine (1000));
         o.l.insert (o.l.end(), part.l.begin(), part.l.end());
     }
@@ -356,7 +371,7 @@ TEST_CASE ("A change of reverb type glides, and the last one dies away unheard")
     run (p, rate, 30, [] (int, double) { return std::pair { 0.0f, 0.0f }; });
     for (const float type : { 0.0f, 5.0f })
     {
-        set (p, ids::verbType, type);
+        hall (p, int (type));
         const auto quiet = run (p, rate, 0.2, [] (int, double) { return std::pair { 0.0f, 0.0f }; });
         CHECK (db (quiet.l, 0.06, 0.2, rate) < -100);
     }
@@ -380,16 +395,43 @@ TEST_CASE ("The wah keeps the body of the sound")
     }
 }
 
+TEST_CASE ("Taking hold of a section's control switches it on; automation does not")
+{
+    PluginProcessor p;
+    for (const auto& [control, on] : { std::pair { ids::verbLength, ids::verbOn }, std::pair { ids::eqMidDb, ids::eqOn }, std::pair { ids::modType, ids::modOn },
+             std::pair { ids::delayPingPong, ids::delayOn }, std::pair { ids::compMix, ids::compOn } })
+    {
+        auto* parameter = p.state.getParameter (control);
+        parameter->setValueNotifyingHost (0.3f); // automation, or a style's setting: no gesture
+        CHECK (p.state.getRawParameterValue (on)->load() == 0);
+        parameter->beginChangeGesture(); // the user takes hold of it
+        parameter->setValueNotifyingHost (0.4f);
+        parameter->endChangeGesture();
+        INFO (control);
+        CHECK (p.state.getRawParameterValue (on)->load() == 1);
+    }
+    auto* output = p.state.getParameter (ids::output); // no section
+    output->beginChangeGesture();
+    output->endChangeGesture();
+    auto* verbOn = p.state.getParameter (ids::verbOn); // switching off stays off
+    verbOn->beginChangeGesture();
+    verbOn->setValueNotifyingHost (0.0f);
+    verbOn->endChangeGesture();
+    CHECK (p.state.getRawParameterValue (ids::verbOn)->load() == 0);
+}
+
 TEST_CASE ("The state comes back")
 {
     PluginProcessor p, q;
-    set (p, ids::verbType, 5);
+    set (p, ids::verbType, 4);
+    set (p, ids::verbPlate, 1);
     set (p, ids::delayNote, 2);
     set (p, ids::eqMidDb, -4.5f);
     juce::MemoryBlock m;
     p.getStateInformation (m);
     q.setStateInformation (m.getData(), int (m.getSize()));
-    CHECK (q.state.getRawParameterValue (ids::verbType)->load() == 5);
+    CHECK (q.state.getRawParameterValue (ids::verbType)->load() == 4);
+    CHECK (q.state.getRawParameterValue (ids::verbPlate)->load() == 1);
     CHECK (q.state.getRawParameterValue (ids::delayNote)->load() == 2);
     CHECK (std::abs (q.state.getRawParameterValue (ids::eqMidDb)->load() + 4.5f) < 0.01f);
 }
@@ -402,7 +444,7 @@ TEST_CASE ("Load, everything on", "[.cpu]")
         for (const auto* id : { ids::eqOn, ids::compOn, ids::modOn, ids::delayOn, ids::verbOn })
             set (p, id, 1);
         set (p, ids::eqMidDb, 3);
-        set (p, ids::verbType, float (type));
+        hall (p, type);
         p.prepareToPlay (48000, 256);
         const auto o = run (p, 48000, 10, music());
         WARN (fx::Reverb::kNames[type] << ": " << 100 * o.load << " % of one core");
@@ -453,3 +495,4 @@ TEST_CASE ("A file through the effects", "[.file]")
     REQUIRE (out != nullptr);
     CHECK (out->writeFromAudioSampleBuffer (b, 0, b.getNumSamples()));
 }
+

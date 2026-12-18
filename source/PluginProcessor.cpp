@@ -49,13 +49,14 @@ juce::AudioProcessorValueTreeState::ParameterLayout layout()
     toggle (ids::delayPingPong, "Delay Ping-Pong", true);
     number (ids::delayMix, "Delay Level", 0, 100, 30, "%", 0);
     toggle (ids::verbOn, "Reverb", false);
-    choice (ids::verbType, "Reverb Type", { "Cathedral", "Guitar Hall", "Verbity", "Plate 140", "Plate 240", "Plate A", "Wood Room" }, 0);
+    choice (ids::verbType, "Reverb Type", StringArray (kReverbTypes, int (std::size (kReverbTypes))), 0);
     number (ids::verbLength, "Reverb Length", 0, 100, 40, "%", 0);
     number (ids::verbPreDelay, "Reverb Pre-Delay", 0, 250, 0, "ms", 0, 60);
     number (ids::verbTone, "Reverb Tone", 2000, 20000, 12000, "Hz", 0, 8000);
     number (ids::verbLowCut, "Reverb Low Cut", 20, 600, 200, "Hz", 0, 150);
     number (ids::verbMix, "Reverb Level", 0, 100, 25, "%", 0);
     number (ids::output, "Output", -24, 12, 0, "dB", 1);
+    choice (ids::verbPlate, "Reverb Plate", StringArray (kPlates, int (std::size (kPlates))), 2);
     return l;
 }
 } // namespace
@@ -66,6 +67,28 @@ PluginProcessor::PluginProcessor()
 {
     for (size_t i = 0; i < raw_.size(); ++i)
         raw_[i] = state.getRawParameterValue (ids::all[i]);
+    for (auto* parameter : getParameters())
+        parameter->addListener (this);
+}
+
+PluginProcessor::~PluginProcessor()
+{
+    for (auto* parameter : getParameters())
+        parameter->removeListener (this);
+}
+
+void PluginProcessor::parameterGestureChanged (int index, bool starting)
+{
+    if (!starting)
+        return;
+    const auto* parameter = dynamic_cast<const juce::AudioProcessorParameterWithID*> (getParameters()[index]);
+    if (parameter == nullptr)
+        return;
+    const auto id = parameter->paramID; // eq_..., comp_..., mod_..., delay_..., verb_...: its section is eq_on, comp_on, ...
+    const auto onId = id.upToFirstOccurrenceOf ("_", false, false) + "_on";
+    if (id != onId)
+        if (auto* on = state.getParameter (onId); on != nullptr && on->getValue() < 0.5f)
+            on->setValueNotifyingHost (1.0f);
 }
 
 bool PluginProcessor::isBusesLayoutSupported (const BusesLayout& l) const
@@ -107,7 +130,7 @@ void PluginProcessor::apply (double bpm)
     comp_->setParameter (2, 0.01f * get (ids::compMix));
     mod_.set ({ int (std::lround (get (ids::modType))), get (ids::modRate), 0.01 * get (ids::modDepth), 0.01 * get (ids::modFeedback), 0.01 * get (ids::modMix) });
     delay_.set ({ delaySeconds (bpm), 0.01 * get (ids::delayFeedback), get (ids::delayTone), 0.01 * get (ids::delayMix), on (ids::delayPingPong) });
-    verb_.set ({ int (std::lround (get (ids::verbType))), 0.01 * get (ids::verbLength), 0.001 * get (ids::verbPreDelay), get (ids::verbTone), get (ids::verbLowCut),
+    verb_.set ({ hallOf (int (std::lround (get (ids::verbType))), int (std::lround (get (ids::verbPlate)))), 0.01 * get (ids::verbLength), 0.001 * get (ids::verbPreDelay), get (ids::verbTone), get (ids::verbLowCut),
         0.01 * get (ids::verbMix) });
     out_.setTargetValue (juce::Decibels::decibelsToGain (get (ids::output)));
 }

@@ -20,7 +20,7 @@ constexpr SectionPlace kSections[] {
     { "COMPRESSOR", ids::compOn, "Airwindows ButterComp2: evens out the level, gently.", 0, 8, 2 },
     { "MODULATION", ids::modOn, "Chorus, flanger, phaser, tremolo, auto-pan or a wah that opens with the level.", 1, 0, 5 },
     { "DELAY", ids::delayOn, "Echoes in time with the song. Each repeat is darker than the last.", 1, 5, 5 },
-    { "REVERB", ids::verbOn, "Seven halls, plates and rooms by Airwindows. The low cut keeps the bass drum out.", 2, 0, 6 },
+    { "REVERB", ids::verbOn, "Halls, a room and three plates by Airwindows. The low cut keeps the bass drum out.", 2, 0, 7 },
 };
 constexpr Place kPlaces[] {
     { ids::eqLowCut, "Low Cut", "Takes away what is below. 20 Hz is off.", 0, 0, 0 },
@@ -33,7 +33,7 @@ constexpr Place kPlaces[] {
     { ids::eqHighDb, "High", "Raises or lowers what is above the high frequency.", 0, 0, 7 },
     { ids::compAmount, "Amount", "How hard it compresses.", 1, 0, 8 },
     { ids::compMix, "Mix", "Less than 100 % blends in the sound as it came: parallel compression.", 1, 0, 9 },
-    { ids::output, "Output", "The level out of the whole plug-in.", -1, 2, 7 },
+    { ids::output, "Output", "The level out of the whole plug-in.", -1, 2, 8 },
     { ids::modType, "Type", "Which modulation.", 2, 1, 0, true },
     { ids::modRate, "Rate", "How fast it moves.", 2, 1, 1 },
     { ids::modDepth, "Depth", "How far it moves. For the wah: how easily it opens.", 2, 1, 2 },
@@ -44,12 +44,13 @@ constexpr Place kPlaces[] {
     { ids::delayFeedback, "Repeats", "How much of each echo comes back.", 3, 1, 7 },
     { ids::delayTone, "Tone", "How dark the echoes are.", 3, 1, 8 },
     { ids::delayMix, "Level", "How loud the echoes are. The sound itself stays.", 3, 1, 9 },
-    { ids::verbType, "Type", "Which hall, plate or room.", 4, 2, 0, true },
-    { ids::verbLength, "Length", "How long it rings.", 4, 2, 1 },
-    { ids::verbPreDelay, "Pre-Delay", "Time before the hall starts. Keeps the sound itself clear.", 4, 2, 2 },
-    { ids::verbTone, "Tone", "Takes the top off the hall.", 4, 2, 3 },
-    { ids::verbLowCut, "Low Cut", "Keeps the bass out of the hall. 200 Hz keeps a bass drum dry.", 4, 2, 4 },
-    { ids::verbMix, "Level", "How loud the hall is. The sound itself stays.", 4, 2, 5 },
+    { ids::verbType, "Type", "Which hall, room or plate.", 4, 2, 0, true },
+    { ids::verbPlate, "Plate", "Which plate: short, soft and dark, or big.", 4, 2, 1, true },
+    { ids::verbLength, "Length", "How long it rings.", 4, 2, 2 },
+    { ids::verbPreDelay, "Pre-Delay", "Time before the hall starts. Keeps the sound itself clear.", 4, 2, 3 },
+    { ids::verbTone, "Tone", "Takes the top off the hall.", 4, 2, 4 },
+    { ids::verbLowCut, "Low Cut", "Keeps the bass out of the hall. 200 Hz keeps a bass drum dry.", 4, 2, 5 },
+    { ids::verbMix, "Level", "How loud the hall is. The sound itself stays.", 4, 2, 6 },
 };
 } // namespace
 
@@ -80,6 +81,10 @@ PluginEditor::PluginEditor (PluginProcessor& p) : AudioProcessorEditor (p), proc
             cell.listAttachment = std::make_unique<State::ComboBoxAttachment> (p.state, place.id, *cell.list);
             if (juce::StringRef (place.id) == juce::StringRef (ids::delayNote))
                 delayNote_ = cell.list.get();
+            if (juce::StringRef (place.id) == juce::StringRef (ids::verbType))
+                verbType_ = cell.list.get();
+            if (juce::StringRef (place.id) == juce::StringRef (ids::verbPlate))
+                verbPlate_ = cell.list.get();
         }
         else
         {
@@ -100,6 +105,8 @@ PluginEditor::PluginEditor (PluginProcessor& p) : AudioProcessorEditor (p), proc
     pingPongAttachment_ = std::make_unique<State::ButtonAttachment> (p.state, ids::delayPingPong, pingPong_);
     if (delayNote_ != nullptr)
         delayNote_->onChange = [this] { showTime(); };
+    if (verbType_ != nullptr)
+        verbType_->onChange = [this] { showTime(); };
     showTime();
     setSize (2 * kMargin + 10 * kCell, kTop + 3 * kRow + 6);
 }
@@ -113,6 +120,12 @@ void PluginEditor::showTime()
         const bool free = delayNote_->getSelectedItemIndex() == 0;
         delayMs_->setEnabled (free);
         delayMs_->setAlpha (free ? 1.0f : 0.35f);
+    }
+    if (verbType_ != nullptr && verbPlate_ != nullptr) // the plate list counts only for Plate
+    {
+        const bool plate = verbType_->getSelectedItemIndex() == int (std::size (kReverbTypes)) - 1;
+        verbPlate_->setEnabled (plate);
+        verbPlate_->setAlpha (plate ? 1.0f : 0.35f);
     }
 }
 
@@ -155,7 +168,7 @@ void PluginEditor::paint (juce::Graphics& g)
     };
     for (auto& s : sections_)
         box (s->area, s->title);
-    box ({ kMargin + 7 * kCell, kTop + 2 * kRow, kCell, kRow - 10 }, "OUTPUT");
+    box ({ kMargin + 8 * kCell, kTop + 2 * kRow, kCell, kRow - 10 }, "OUTPUT");
     g.setColour (text);
     g.setFont (juce::FontOptions (13.5f));
     for (auto& c : cells_)
