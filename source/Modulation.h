@@ -134,7 +134,7 @@ private:
         {
             case JunoI: hz = 0.513, lo = 1.66, hi = 5.35, wetGain = 0.83; break;
             case JunoII: hz = 0.863, lo = 1.66, hi = 5.35, wetGain = 0.83; break;
-            case JunoBoth: hz = 9.75, lo = 3.3, hi = 3.7, wetGain = 0.83; break;
+            case JunoBoth: hz = 9.75, lo = 3.42, hi = 3.58, wetGain = 0.83; break; // measured 3.3-3.7 ms: +-20 cents, the user heard vibrato (2026-12-18)
             case Dimension:
             {
                 const double centre[] { 10, 7.5, 7.5, 7.5 }, swing[] { 2, 2.5, 1.5, 1.5 };
