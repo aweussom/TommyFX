@@ -134,7 +134,7 @@ private:
         {
             case JunoI: hz = 0.513, lo = 1.66, hi = 5.35, wetGain = 0.83; break;
             case JunoII: hz = 0.863, lo = 1.66, hi = 5.35, wetGain = 0.83; break;
-            case JunoBoth: hz = 9.75, lo = 3.42, hi = 3.58, wetGain = 0.83; break; // measured 3.3-3.7 ms: +-20 cents, the user heard vibrato (2026-12-18)
+            case JunoBoth: hz = 9.75, lo = 3.46, hi = 3.54, wetGain = 0.83; break; // measured 3.3-3.7 ms (+-20 cents) and 3.42-3.58: the user heard vibrato in both (2026-12-18)
             case Dimension:
             {
                 const double centre[] { 10, 7.5, 7.5, 7.5 }, swing[] { 2, 2.5, 1.5, 1.5 };
@@ -188,7 +188,8 @@ private:
                 }
                 else
                 {
-                    const double sweep = s_.type == JunoBoth ? std::sin (2 * M_PI * slow_) : (c == 0 ? tri : -tri);
+                    // I+II: the right side inverted too, as I and II are (the hardware moved both alike): heard as space more than as pitch
+                    const double sweep = s_.type == JunoBoth ? (c == 0 ? 1 : -1) * std::sin (2 * M_PI * slow_) : (c == 0 ? tri : -tri);
                     w = read (c, (lo + (hi - lo) * (0.5 + 0.5 * sweep)) * toMs);
                 }
                 // the BBD's filters: a two-pole low pass on what comes out
