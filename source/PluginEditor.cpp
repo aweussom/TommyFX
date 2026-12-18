@@ -21,7 +21,7 @@ struct SectionPlace
 constexpr SectionPlace kSections[] {
     { "EQUALIZER", ids::eqOn, "Low cut, low shelf, a bell and a high shelf. A band at 0 dB does nothing." },
     { "COMPRESSOR", ids::compOn, "Airwindows ButterComp2: evens out the level, gently." },
-    { "MODULATION", ids::modOn, "Chorus, flanger, phaser, tremolo, auto-pan or a wah that opens with the level." },
+    { "MODULATION", ids::modOn, "Chorus, flanger, phaser, tremolo, auto-pan, a wah that opens with the level, or a famous chorus: Juno, Dimension, Ensemble." },
     { "DELAY", ids::delayOn, "Echoes in time with the song. Each repeat is darker than the last." },
     { "REVERB", ids::verbOn, "Halls, a room and three plates by Airwindows. The low cut keeps the bass drum out." },
 };
@@ -39,7 +39,7 @@ constexpr Place kPlaces[] {
     { ids::output, "Output", "The level out of the whole plug-in.", -1, 2, 8 },
     { ids::modType, "Type", "Which modulation.", 2, 1, 0, true },
     { ids::modRate, "Rate", "How fast it moves.", 2, 1, 1 },
-    { ids::modDepth, "Depth", "How far it moves. For the wah: how easily it opens.", 2, 1, 2 },
+    { ids::modDepth, "Depth", "How far it moves. For the wah: how easily it opens. Juno and Ensemble move as the hardware did; for Dimension it picks the button, 1 to 4.", 2, 1, 2 },
     { ids::modFeedback, "Feedback", "Chorus, flanger and phaser: what comes out goes in again. Stronger, more metallic.", 2, 1, 3 },
     { ids::modMix, "Mix", "How much is heard. For auto-pan: how far apart the two sides go.", 2, 1, 4 },
     { ids::delayNote, "Time", "A note value at the song's tempo, or Free for the milliseconds.", 3, 1, 0, true },

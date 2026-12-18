@@ -40,6 +40,9 @@ inline const std::vector<Factory>& factory()
                        { "eq_high_db", 2 }, { "comp_on", 1 }, { "comp_amount", 35 }, //
                        { "verb_on", 1 }, { "verb_type", 4 }, { "verb_plate", 0 }, { "verb_length", 45 }, { "verb_pre_delay", 20 }, { "verb_mix", 18 } } },
         { "Bass", { { "eq_on", 1 }, { "eq_low_cut", 30 }, { "eq_low_hz", 100 }, { "eq_low_db", 1.5f }, { "comp_on", 1 }, { "comp_amount", 40 } } },
+        { "Juno Chorus", { { "mod_on", 1 }, { "mod_type", 6 }, { "mod_mix", 100 } } },
+        { "Dimension", { { "mod_on", 1 }, { "mod_type", 9 }, { "mod_depth", 40 }, { "mod_mix", 100 } } },
+        { "String Ensemble", { { "mod_on", 1 }, { "mod_type", 10 }, { "mod_mix", 100 } } },
     };
     return list;
 }

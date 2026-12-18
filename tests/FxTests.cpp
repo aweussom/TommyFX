@@ -142,7 +142,7 @@ TEST_CASE ("Every effect, every type, at every sample rate: finite, and not much
         const char* choice;
         int count;
     };
-    for (const auto& c : { Case { ids::eqOn, nullptr, 1 }, Case { ids::compOn, nullptr, 1 }, Case { ids::modOn, ids::modType, 6 }, Case { ids::delayOn, ids::delayNote, 11 },
+    for (const auto& c : { Case { ids::eqOn, nullptr, 1 }, Case { ids::compOn, nullptr, 1 }, Case { ids::modOn, ids::modType, 11 }, Case { ids::delayOn, ids::delayNote, 11 },
              Case { ids::verbOn, ids::verbType, 7 } })
         for (int k = 0; k < c.count; ++k)
             for (const double rate : { 44100.0, 48000.0, 96000.0, 192000.0 })

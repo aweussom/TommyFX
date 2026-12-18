@@ -36,7 +36,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout layout()
     number (ids::compAmount, "Compressor Amount", 0, 100, 30, "%", 0);
     number (ids::compMix, "Compressor Mix", 0, 100, 100, "%", 0);
     toggle (ids::modOn, "Modulation", false);
-    choice (ids::modType, "Modulation Type", { "Chorus", "Flanger", "Phaser", "Tremolo", "Auto-pan", "Wah" }, 0);
+    choice (ids::modType, "Modulation Type", { "Chorus", "Flanger", "Phaser", "Tremolo", "Auto-pan", "Wah", "Juno I", "Juno II", "Juno I+II", "Dimension", "Ensemble" }, 0);
     number (ids::modRate, "Modulation Rate", 0.05f, 10, 0.7f, "Hz", 2, 1);
     number (ids::modDepth, "Modulation Depth", 0, 100, 45, "%", 0);
     number (ids::modFeedback, "Modulation Feedback", 0, 95, 0, "%", 0);

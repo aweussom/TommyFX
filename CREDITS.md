@@ -7,5 +7,9 @@ TommyFX as a whole is under the GNU General Public License, version 3 or later (
   their WinVST sources. Unchanged, except in `ButterComp2Proc.cpp`: its two noise counters are `thread_local`, so two copies of the plug-in on
   two threads do not share them.
 - **Equalizer, modulation, delay, the shim and the plug-in**: ours. The filters are Robert Bristow-Johnson's (Audio EQ Cookbook).
+- **The famous choruses** are our code from published measurements: the Juno-60's rates and delays from Andy Harman's
+  [Juno60 analysis](https://github.com/pendragon-andyh/Juno60/tree/master/Chorus) (MIT); the Dimension D's buttons and its mix from
+  [Florian Anwander's survey of Roland's choruses](https://florian-anwander.de/roland_string_choruses/). Roland, Juno and Dimension D are
+  Roland's names, used only to say what is imitated.
 - Look: [ToneWerk](https://github.com/Michi71/ToneWerk) by Michi71 (GPL-3.0-or-later). Framework: [JUCE](https://juce.com) (AGPLv3). Font:
   [Inter](https://github.com/rsms/inter) by Rasmus Andersson (SIL Open Font License 1.1).
