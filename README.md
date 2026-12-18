@@ -1,5 +1,10 @@
 # TommyFX
 
+**[Download TommyFX for Windows (TommyFX-Setup.exe, 4 MB)](https://github.com/aweussom/TommyFX/releases/latest/download/TommyFX-Setup.exe)**,
+or [all the Tommy instruments at once](https://github.com/aweussom/TommyCommon/releases/latest/download/TommyInstruments-Setup.exe) (a small installer that lets you tick the ones you want and fetches them).
+Windows 10 or 11, 64-bit; it installs the VST3 plug-in where every host looks for it. Windows may say the installer is from an
+unknown publisher (it is not code-signed): click *More info*, then *Run anyway*. Uninstall it under *Settings > Apps*.
+
 Effects for one track as a VST3 for Windows 11: equalizer, compressor, modulation, delay and reverb, in that order. GPL-3.0-or-later.
 The reverbs and the compressor are Airwindows' (MIT), built in, so there is nothing else to install.
 
