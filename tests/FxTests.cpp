@@ -325,6 +325,37 @@ TEST_CASE ("Modulation: a tremolo moves the level at its rate, a chorus keeps it
     CHECK (std::abs (db (c.l, 0.5, 2, rate) - 10 * std::log10 (0.25 * 0.25 / 2)) < 3);
 }
 
+TEST_CASE ("Every chorus keeps a stereo source stereo: a sound on the left only stays on the left")
+{
+    const double rate = 48000;
+    for (int type : { 0, 6, 7, 8, 9, 10 })
+        for (int depth : { 10, 40, 60, 90 }) // Dimension's four buttons
+        {
+            PluginProcessor p;
+            set (p, ids::modOn, 1);
+            set (p, ids::modType, float (type));
+            set (p, ids::modDepth, float (depth));
+            set (p, ids::modMix, 100);
+            p.prepareToPlay (rate, 256);
+            juce::AudioBuffer<float> b (2, 256);
+            juce::MidiBuffer midi;
+            double left = 0, right = 0;
+            for (int block = 0; block < int (rate / 256); ++block)
+            {
+                for (int i = 0; i < 256; ++i)
+                {
+                    b.setSample (0, i, float (0.3 * std::sin (2 * M_PI * 440 * (block * 256 + i) / rate)));
+                    b.setSample (1, i, 0.0f);
+                }
+                p.processBlock (b, midi);
+                for (int i = 0; i < 256; ++i)
+                    left += double (b.getSample (0, i)) * b.getSample (0, i), right += double (b.getSample (1, i)) * b.getSample (1, i);
+            }
+            INFO ("type " << type << ", depth " << depth);
+            CHECK (right < left * 1e-6);
+        }
+}
+
 TEST_CASE ("Switching a section on or off fades, so it never clicks")
 {
     const double rate = 48000;

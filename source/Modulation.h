@@ -128,7 +128,7 @@ private:
         // 0.513 Hz (I) or 0.863 Hz (II); I+II a fast shallow wobble, 3.3-3.7 ms at 9.75 Hz, the same on both sides; wet ~1.6 dB under dry.
         // Dimension D (Florian Anwander's table): two BBDs, one LFO, inverted; button 1: 10 +-2 ms at 0.25 Hz, 2: 7.5 +-2.5 ms at 0.25 Hz,
         // 3: 7.5 +-1.5 ms at 0.5 Hz, 4: as 3 with each side's own dry signal 10 dB down; each side is its wet signal, its own dry signal and
-        // the other side's, after an 80 Hz high pass.
+        // the other side's (here its own again, see below), after an 80 Hz high pass.
         double hz = 0, lo = 0, hi = 0, wetGain = 1;
         switch (s_.type)
         {
@@ -203,8 +203,11 @@ private:
             {
                 const double x = in[size_t (c)];
                 double y;
+                // The Dimension D mixes in its own side's dry signal and the other side's; from a mono source that is twice the dry
+                // signal, so here each side takes its own twice: a stereo source keeps its picture (the user, 2026-12-18: stereo in and
+                // out is very important for acoustic guitars), a mono one sounds as on the hardware.
                 if (s_.type == Dimension)
-                    y = (wet[size_t (c)] + own * x + in[size_t (1 - c)]) / (2 + own);
+                    y = (wet[size_t (c)] + (own + 1) * x) / (2 + own);
                 else
                     y = (x + wetGain * wet[size_t (c)]) / (1 + wetGain);
                 io[c][i] = float (x * (1 - mix) + y * makeup * mix);
