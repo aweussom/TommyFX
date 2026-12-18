@@ -115,8 +115,10 @@ public:
 
 private:
     // the wah: below kWahBody Hz goes past it, kWahLow of what is under its band and kWahBand of the band come out; the user chose this by
-    // ear on the Clavinet (D, 2026-12-18): the first, with all of it through the band, took the body away
-    static constexpr double kWahBody = 400, kWahLow = 0.6, kWahBand = 0.45;
+    // ear on the Clavinet (D, 2026-12-18): the first, with all of it through the band, took the body away. The band and what is under it
+    // then came out 3.7 dB above the dry sound in rms and 4.8 dB at the peaks (a piano track, depth 45 %); at 0.4 of that, 1.3 dB under it,
+    // as the other modulations are (the user, 2026-12-18: "must not raise the level this much")
+    static constexpr double kWahBody = 400, kWahLow = 0.6 * 0.4, kWahBand = 0.45 * 0.4;
 
     double read (int c, double d) const
     {

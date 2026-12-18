@@ -12,3 +12,7 @@ it held the last of the sound, and switching on let it out as a click into the h
 through, with a quarter of what lay under it. It took the body away: at the same loudness 200-500 Hz fell from -4.2 to -12.9 dB of the whole.
 Splitting at 200 Hz did not help (the Clavinet's body is 200-500 Hz). Chosen (D): below 400 Hz past the wah, 0.6 of what is under the band, the
 band at half (+7 dB): -7.8 dB. A test holds 100 and 250 Hz within 4 dB.
+
+**Update 2026-12-18:** D was too loud: on a piano track at its defaults 3.7 dB above the dry sound in rms and 4.8 dB at the peaks
+(the JJazzLab session measured +5.1 and +7.6 on the whole track). The band and what is under it now come out at 0.4 of D: 1.3 dB under the
+dry sound, as the other modulations are. The part below 400 Hz is untouched, so the body stays.
