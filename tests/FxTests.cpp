@@ -470,6 +470,111 @@ TEST_CASE ("Nothing old comes back: a reverb or a chorus taken up again starts e
     }
 }
 
+TEST_CASE ("Nothing old comes back, whatever is switched in whatever order: random sequences")
+{
+    // The cases above are the ones someone thought of; JJazzLab found one nobody had (off, on, away and back within one tail). This tries
+    // many orders: music, then silence while sections are switched off and on, types changed and the host bypasses. A section that has
+    // been switched off, changed to another kind or bypassed since the music stopped must be silent; while one still holds the music
+    // legitimately (on all along, or on while one before it in the chain, modulation then delay then reverb, still sounded), nothing is
+    // checked. A failure prints its seed and steps.
+    const double rate = 48000;
+    const auto silence = [] (int, double) { return std::pair { 0.0f, 0.0f }; };
+    const auto lines = [] (int t) { return t == 0 || t == 1 || t >= 6; }; // the modulation types that keep a delay line
+    int checked = 0;
+    for (unsigned seed = 1; seed <= 60; ++seed)
+    {
+        std::mt19937 rnd (seed);
+        const auto pick = [&] (int n) { return int (rnd() % unsigned (n)); };
+        PluginProcessor p;
+        bool verbOn = pick (3) != 0, delayOn = pick (2) != 0, modOn = pick (2) != 0;
+        int verbType = pick (7), modType = pick (11);
+        set (p, ids::verbOn, verbOn ? 1.0f : 0.0f);
+        set (p, ids::verbType, float (verbType));
+        set (p, ids::verbLength, 100);
+        set (p, ids::delayOn, delayOn ? 1.0f : 0.0f);
+        set (p, ids::delayFeedback, 85);
+        set (p, ids::modOn, modOn ? 1.0f : 0.0f);
+        set (p, ids::modType, float (modType));
+        set (p, ids::modMix, 100);
+        set (p, ids::modFeedback, 70);
+        p.prepareToPlay (rate, 256);
+        run (p, rate, 1, music());
+        // whether each may still hold the music: it was on when the music played and has stayed so
+        bool verbHolds = verbOn, delayHolds = delayOn, modHolds = modOn;
+        std::string steps = "seed " + std::to_string (seed) + ": verb " + std::to_string (verbOn) + "/" + std::to_string (verbType)
+                            + " delay " + std::to_string (delayOn) + " mod " + std::to_string (modOn) + "/" + std::to_string (modType);
+        for (int step = 0; step < 14; ++step)
+        {
+            switch (pick (6))
+            {
+                case 0:
+                    verbOn = !verbOn, verbHolds = false;
+                    set (p, ids::verbOn, verbOn ? 1.0f : 0.0f);
+                    steps += verbOn ? ", verb on" : ", verb off";
+                    break;
+                case 1:
+                {
+                    const int to = pick (7);
+                    if (to != verbType)
+                        verbHolds = false;
+                    verbType = to;
+                    set (p, ids::verbType, float (to));
+                    steps += ", verb type " + std::to_string (to);
+                    break;
+                }
+                case 2:
+                    delayOn = !delayOn, delayHolds = false;
+                    set (p, ids::delayOn, delayOn ? 1.0f : 0.0f);
+                    steps += delayOn ? ", delay on" : ", delay off";
+                    break;
+                case 3:
+                    modOn = !modOn, modHolds = false;
+                    set (p, ids::modOn, modOn ? 1.0f : 0.0f);
+                    steps += modOn ? ", mod on" : ", mod off";
+                    break;
+                case 4:
+                {
+                    const int to = pick (11);
+                    if (!(lines (to) && lines (modType))) // chorus to flanger keeps its line: that is not old, it is the same sound
+                        modHolds = false;
+                    modType = to;
+                    set (p, ids::modType, float (to));
+                    steps += ", mod type " + std::to_string (to);
+                    break;
+                }
+                default:
+                {
+                    juce::AudioBuffer<float> buffer (2, 256);
+                    juce::MidiBuffer none;
+                    const int blocks = 1 + pick (100);
+                    for (int i = 0; i < blocks; ++i)
+                    {
+                        buffer.clear();
+                        p.processBlockBypassed (buffer, none);
+                    }
+                    verbHolds = delayHolds = modHolds = false;
+                    steps += ", bypass " + std::to_string (blocks);
+                }
+            }
+            // in series: what one before still sounds goes on into the next, which then holds it rightly
+            delayHolds = delayHolds || (delayOn && modHolds);
+            verbHolds = verbHolds || (verbOn && (modHolds || delayHolds));
+            run (p, rate, 0.1, silence); // fades and the 50 ms cross-fade of a reverb type
+            const auto o = run (p, rate, 0.1 + 0.1 * pick (12), silence);
+            if (verbHolds || delayHolds || modHolds)
+                continue;
+            float peak = 0;
+            for (const auto* c : { &o.l, &o.r })
+                for (const float x : *c)
+                    peak = std::max (peak, std::abs (x));
+            ++checked;
+            INFO (steps);
+            REQUIRE (peak < 1e-5f);
+        }
+    }
+    WARN ("random sequences: " << checked << " checks");
+}
+
 TEST_CASE ("Switching a section on or off fades, so it never clicks")
 {
     const double rate = 48000;

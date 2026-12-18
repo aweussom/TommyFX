@@ -24,7 +24,8 @@
 - Parameter ids name their section before the first underscore (`eq_`, `comp_`, `mod_`, `delay_`, `verb_`) and the section's switch is
   `<section>_on`: JJazzLab folds a section that is off by these two rules (2026-12-18). A new parameter keeps them.
 - Nothing old may come back: what a section, a hall or a line held before is never heard again when it is taken up (the user heard "a
-  slightly dull piano note", 2026-12-18; the test "Nothing old comes back").
+  slightly dull piano note", 2026-12-18). Two tests: "Nothing old comes back" (the cases found) and its random sequences, which
+  try hundreds of orders of switching and bypassing; a new section or kind of switch goes into both.
 - Factory presets (`source/Presets.h`) are the host's programs: their numbers and names are stored by songs, so never renumbered or
   renamed, new ones at the end. A preset sets every control; what it does not name goes back to its default. `docs/TommyFX-presets.tsv`
   is shipped beside the parameter table and checked by the same test. `setCurrentProgram` with the program already in force changes
