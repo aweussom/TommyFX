@@ -18,7 +18,7 @@ The reverbs and the compressor are Airwindows' (MIT), built in, so there is noth
 | Reverb | Cathedral, Guitar Hall, Verbity, Wood Room or Plate, and for Plate: short (Plate A), soft and dark (240) or big (140); length, pre-delay, tone, low cut, level |
 | Limiter | last of all, under the output: no sample goes above the ceiling (-12 to 0 dB, -1 to begin with). For a master or a hot track |
 
-**What it is for.** It was made for playing along with Yamaha arranger styles (Genos, and older Tyros and PSR styles) in a fork of
+**What it is for.** It was made for playing along with the styles of the most famous arranger keyboard (and of its older siblings) in a fork of
 [JJazzLab](https://github.com/jjazzboss/JJazzLab): one copy on every track, set from the style's own effect settings, in place of a synthesizer's shared chorus and reverb.
 The table of its parameters is in the plug-in (`Contents/Resources/TommyFX-parameters.tsv`), so a host can set it by name. It is an ordinary VST3 effect, though, and plays in any host, for anything.
 
