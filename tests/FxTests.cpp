@@ -565,7 +565,10 @@ TEST_CASE ("The limiter's meter: its reduction for the host to show, falling aft
     CHECK (p.presetChanged() == changedBefore); // the meter moving is not a change of the preset
     juce::MemoryBlock saved;
     p.getStateInformation (saved);
-    CHECK_FALSE (juce::String::fromUTF8 ((const char*) saved.getData(), int (saved.getSize())).contains (ids::limitReduction));
+    const auto xml = juce::AudioProcessor::getXmlFromBinary (saved.getData(), int (saved.getSize())); // a header with zeros, then the text
+    REQUIRE (xml != nullptr);
+    CHECK_FALSE (xml->toString().contains (ids::limitReduction));
+    CHECK (xml->toString().contains (ids::limitCeiling));
     run (p, rate, 0.2, silence);
     CHECK (shown (p) > 1); // 20 dB a second: still on its way down
     CHECK (shown (p) < 3);
