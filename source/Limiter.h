@@ -41,11 +41,19 @@ public:
         std::fill (used_.begin(), used_.end(), 1.0f);
         sum_ = double (used_.size());
         gain_ = 1;
+        lowest_ = 1;
         at_ = 0;
     }
     void setCeiling (double db) { ceiling_ = float (std::pow (10.0, db / 20) * 0.9999); } // a hair under, for the rounding of the average
     /** Samples late. */
     int latency() const { return lookAhead_; }
+    /** The lowest gain it gave since the last call (1: it gave none), for a meter. */
+    float takeLowest()
+    {
+        const float g = lowest_;
+        lowest_ = 1;
+        return g;
+    }
 
     void process (float* l, float* r, int n)
     {
@@ -62,6 +70,7 @@ public:
             used_[at_] = gain_;
             const auto oldest = (at_ + 1) % w; // the sample that came in kLookAhead ago, which every gain in the window covers
             const float g = std::min (1.0f, float (sum_ / double (w)));
+            lowest_ = std::min (lowest_, g);
             l[i] = inL_[oldest] * g;
             r[i] = inR_[oldest] * g;
             at_ = oldest;
@@ -77,7 +86,7 @@ public:
 private:
     std::vector<float> inL_, inR_, need_, used_;
     double sum_ = 0;
-    float gain_ = 1, release_ = 0.99f, ceiling_ = 0.89f;
+    float gain_ = 1, lowest_ = 1, release_ = 0.99f, ceiling_ = 0.89f;
     int lookAhead_ = 1;
     size_t at_ = 0;
 };

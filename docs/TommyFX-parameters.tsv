@@ -1,37 +1,38 @@
-id	name	min	max	default	unit or values	longest tail s
-eq_on	EQ	0	1	0	off | on	
-eq_low_cut	EQ Low Cut	20	500	20	Hz	
-eq_low_hz	EQ Low Frequency	40	400	100	Hz	
-eq_low_db	EQ Low Gain	-15	15	0	dB	
-eq_mid_hz	EQ Mid Frequency	200	8000	1000	Hz	
-eq_mid_db	EQ Mid Gain	-15	15	0	dB	
-eq_mid_q	EQ Mid Width	0.3	4	0.7	Q	
-eq_high_hz	EQ High Frequency	2000	16000	8000	Hz	
-eq_high_db	EQ High Gain	-15	15	0	dB	
-comp_on	Compressor	0	1	0	off | on	
-comp_amount	Compressor Amount	0	100	30	%	
-comp_mix	Compressor Mix	0	100	100	%	
-mod_on	Modulation	0	1	0	off | on	
-mod_type	Modulation Type	0	10	0	Chorus | Flanger | Phaser | Tremolo | Auto-pan | Wah | Juno I | Juno II | Juno I+II | Dimension | Ensemble	
-mod_rate	Modulation Rate	0.05	10	0.7	Hz	
-mod_depth	Modulation Depth	0	100	45	%	
-mod_feedback	Modulation Feedback	0	95	0	%	
-mod_mix	Modulation Mix	0	100	100	%	
-delay_on	Delay	0	1	0	off | on	120.00
-delay_note	Delay Time	0	10	4	Free | 1/16 | 1/8 triplet | 1/8 | 1/8 dotted | 1/4 triplet | 1/4 | 1/4 dotted | 1/2 | 1/2 dotted | 1/1	
-delay_ms	Delay Milliseconds	10	2000	375	ms	
-delay_feedback	Delay Feedback	0	95	35	%	
-delay_tone	Delay Tone	1000	16000	5000	Hz	
-delay_ping_pong	Delay Ping-Pong	0	1	1	off | on	
-delay_mix	Delay Level	0	100	30	%	
-verb_on	Reverb	0	1	0	off | on	24.25
-verb_type	Reverb Type	0	4	0	Cathedral | Guitar Hall | Verbity | Wood Room | Plate	
-verb_length	Reverb Length	0	100	40	%	
-verb_pre_delay	Reverb Pre-Delay	0	250	0	ms	
-verb_tone	Reverb Tone	2000	20000	12000	Hz	
-verb_low_cut	Reverb Low Cut	20	600	200	Hz	
-verb_mix	Reverb Level	0	100	25	%	
-output	Output	-24	12	0	dB	
-verb_plate	Reverb Plate	0	2	2	Short (A) | Soft (240) | Big (140)	
-limit_on	Limiter	0	1	0	off | on	
-limit_ceiling	Limiter Ceiling	-12	0	-1	dB	
+id	name	min	max	default	unit or values	longest tail s	read-only
+eq_on	EQ	0	1	0	off | on		
+eq_low_cut	EQ Low Cut	20	500	20	Hz		
+eq_low_hz	EQ Low Frequency	40	400	100	Hz		
+eq_low_db	EQ Low Gain	-15	15	0	dB		
+eq_mid_hz	EQ Mid Frequency	200	8000	1000	Hz		
+eq_mid_db	EQ Mid Gain	-15	15	0	dB		
+eq_mid_q	EQ Mid Width	0.3	4	0.7	Q		
+eq_high_hz	EQ High Frequency	2000	16000	8000	Hz		
+eq_high_db	EQ High Gain	-15	15	0	dB		
+comp_on	Compressor	0	1	0	off | on		
+comp_amount	Compressor Amount	0	100	30	%		
+comp_mix	Compressor Mix	0	100	100	%		
+mod_on	Modulation	0	1	0	off | on		
+mod_type	Modulation Type	0	10	0	Chorus | Flanger | Phaser | Tremolo | Auto-pan | Wah | Juno I | Juno II | Juno I+II | Dimension | Ensemble		
+mod_rate	Modulation Rate	0.05	10	0.7	Hz		
+mod_depth	Modulation Depth	0	100	45	%		
+mod_feedback	Modulation Feedback	0	95	0	%		
+mod_mix	Modulation Mix	0	100	100	%		
+delay_on	Delay	0	1	0	off | on	120.00	
+delay_note	Delay Time	0	10	4	Free | 1/16 | 1/8 triplet | 1/8 | 1/8 dotted | 1/4 triplet | 1/4 | 1/4 dotted | 1/2 | 1/2 dotted | 1/1		
+delay_ms	Delay Milliseconds	10	2000	375	ms		
+delay_feedback	Delay Feedback	0	95	35	%		
+delay_tone	Delay Tone	1000	16000	5000	Hz		
+delay_ping_pong	Delay Ping-Pong	0	1	1	off | on		
+delay_mix	Delay Level	0	100	30	%		
+verb_on	Reverb	0	1	0	off | on	24.25	
+verb_type	Reverb Type	0	4	0	Cathedral | Guitar Hall | Verbity | Wood Room | Plate		
+verb_length	Reverb Length	0	100	40	%		
+verb_pre_delay	Reverb Pre-Delay	0	250	0	ms		
+verb_tone	Reverb Tone	2000	20000	12000	Hz		
+verb_low_cut	Reverb Low Cut	20	600	200	Hz		
+verb_mix	Reverb Level	0	100	25	%		
+output	Output	-24	12	0	dB		
+verb_plate	Reverb Plate	0	2	2	Short (A) | Soft (240) | Big (140)		
+limit_on	Limiter	0	1	0	off | on		
+limit_ceiling	Limiter Ceiling	-12	0	-1	dB		
+limit_reduction	Limiter Reduction	0	24	0	dB		meter

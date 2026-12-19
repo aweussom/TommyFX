@@ -36,6 +36,8 @@ The table of its parameters is in the plug-in (`Contents/Resources/TommyFX-param
 - **The limiter** looks 1.5 ms ahead, so it brings the level down before a peak instead of on it, and lets it back up over 0.1 s.
   While it is on the sound comes 1.5 ms late, and the host is told so; off, nothing is late. It limits the samples, not the peaks
   between them: -1 dB leaves room for those. Alone it takes about 0.1 % of one core.
+  The thin bar beside Ceiling shows how much it turns the sound down (full at 12 dB); a host can read the same as
+  `limit_reduction`, a read-only meter that is never saved.
 
 Load, everything on: 1.4 to 1.9 % of one core (Ryzen 9 5950X, 48 kHz, blocks of 256, 2026-12-18).
 

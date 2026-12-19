@@ -6,6 +6,7 @@
 namespace
 {
 constexpr double kFadeSeconds = 0.02; // a section switched on or off fades in or out, so it never clicks
+constexpr float kMeterFall = 20, kMeterTop = 24, kMeterStep = 0.05f; // dB a second; the meter's range; the least change the host hears of
 
 juce::AudioProcessorValueTreeState::ParameterLayout layout()
 {
@@ -59,6 +60,12 @@ juce::AudioProcessorValueTreeState::ParameterLayout layout()
     choice (ids::verbPlate, "Reverb Plate", StringArray (kPlates, int (std::size (kPlates))), 2);
     toggle (ids::limitOn, "Limiter", false);
     number (ids::limitCeiling, "Limiter Ceiling", -12, 0, -1, "dB", 1);
+    l.add (std::make_unique<AudioParameterFloat> (ParameterID { ids::limitReduction, 1 }, "Limiter Reduction", NormalisableRange<float> (0, kMeterTop), 0.0f,
+        AudioParameterFloatAttributes()
+            .withLabel ("dB")
+            .withAutomatable (false)
+            .withCategory (AudioProcessorParameter::compressorLimiterGainReductionMeter) // VST3: read-only
+            .withStringFromValueFunction ([] (float v, int) { return String (v, 1) + " dB"; })));
     return l;
 }
 } // namespace
@@ -69,6 +76,8 @@ PluginProcessor::PluginProcessor()
 {
     for (size_t i = 0; i < raw_.size(); ++i)
         raw_[i] = state.getRawParameterValue (ids::all[i]);
+    reduction_ = state.getParameter (ids::limitReduction);
+    reductionIndex_ = reduction_->getParameterIndex();
     for (auto* parameter : getParameters())
         parameter->addListener (this);
 }
@@ -179,6 +188,7 @@ void PluginProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
         fade_.fill (0);
         verb_.idle (0);
         limitFade_ = 0;
+        limit_.takeLowest();
     }
     if (const bool limiting = on (ids::limitOn); limiting != latencyOn_) // the host hears of it on the message thread
     {
@@ -230,6 +240,20 @@ void PluginProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
         }
         limit (l, r, m);
     }
+    meter (n);
+}
+
+void PluginProcessor::meter (int samples)
+{
+    const float lowest = limit_.takeLowest(); // 1 when it is off or gave no reduction
+    const float db = lowest < 1 ? -20 * std::log10 (std::max (lowest, 1e-6f)) * limitFade_ : 0.0f;
+    reductionDb_ = juce::jlimit (0.0f, kMeterTop, std::max (db, reductionDb_ - kMeterFall * float (samples / rate_)));
+    if (reductionDb_ < kMeterStep) // the gain comes back to 1 only by halves: under the meter's step it is none
+        reductionDb_ = 0;
+    shownReduction_ = reductionDb_;
+    const float before = reduction_->convertFrom0to1 (reduction_->getValue());
+    if (std::abs (reductionDb_ - before) >= kMeterStep || (reductionDb_ == 0 && before != 0)) // read-only: a host shows it, records nothing
+        reduction_->setValueNotifyingHost (reduction_->convertTo0to1 (reductionDb_));
 }
 
 void PluginProcessor::limit (float* l, float* r, int n)
@@ -277,6 +301,7 @@ void PluginProcessor::run (int section, float* l, float* r, int n)
 void PluginProcessor::getStateInformation (juce::MemoryBlock& dest)
 {
     auto tree = state.copyState();
+    tree.removeChild (tree.getChildWithProperty ("id", ids::limitReduction), nullptr); // a meter, not a setting
     tree.setProperty ("program", program_, nullptr);
     tree.setProperty ("preset", presetName_, nullptr);
     tree.setProperty ("preset_changed", changed_.load(), nullptr);

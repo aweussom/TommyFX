@@ -26,6 +26,9 @@ inline constexpr const char *eqOn = "eq_on", *eqLowCut = "eq_low_cut", *eqLowHz 
 inline constexpr std::array all { eqOn, eqLowCut, eqLowHz, eqLowDb, eqMidHz, eqMidDb, eqMidQ, eqHighHz, eqHighDb, compOn, compAmount, compMix, modOn, modType,
     modRate, modDepth, modFeedback, modMix, delayOn, delayNote, delayMs, delayFeedback, delayTone, delayPingPong, delayMix, verbOn, verbType, verbLength,
     verbPreDelay, verbTone, verbLowCut, verbMix, output, verbPlate, limitOn, limitCeiling };
+/** Not a control and not in `all`: a meter the plug-in sets as it plays (the limiter's gain reduction, dB), read-only for the host,
+    never saved in a project or a preset. Its place is after limit_ceiling, before the host's Bypass. */
+inline constexpr const char* limitReduction = "limit_reduction";
 } // namespace ids
 
 /** The reverb types on the panel, and the three plates behind "Plate". Saved in projects: new ones at the end. */
@@ -60,6 +63,7 @@ public:
         bypassed_ = true;
         if (getTotalNumInputChannels() < 2 && buffer.getNumChannels() > 1)
             buffer.copyFrom (1, 0, buffer, 0, 0, buffer.getNumSamples());
+        meter (buffer.getNumSamples()); // nothing is limited: the meter falls
     }
     using AudioProcessor::processBlock;
     using AudioProcessor::processBlockBypassed;
@@ -93,6 +97,8 @@ public:
     /** The preset chosen last, and whether a control has moved since; saved with the project. */
     juce::String presetName() const { return presetName_; }
     bool presetChanged() const { return changed_.load(); }
+    /** The limiter's gain reduction as the meter shows it, dB (0 or more). */
+    float reduction() const { return shownReduction_.load(); }
 
     /** The tempo when the host gives none. */
     static constexpr double kDefaultBpm = 120;
@@ -102,9 +108,9 @@ public:
 
 private:
     // a user who takes hold of a section's control switches the section on; automation and a host's own settings do not (they make no gesture)
-    void parameterValueChanged (int, float) override
+    void parameterValueChanged (int index, float) override
     {
-        if (!applying_)
+        if (!applying_ && index != reductionIndex_) // the meter moves by itself
             changed_ = true;
     }
     void applyValues (const std::vector<std::pair<juce::String, float>>& values); // every control: these, the rest to their defaults
@@ -124,6 +130,11 @@ private:
     fx::Limiter limit_;
     float limitFade_ = 0;              // the limiter, last: 0 off, 1 on
     std::atomic<bool> latencyOn_ { false }; // the latency the host was told is the limiter's
+    juce::RangedAudioParameter* reduction_ = nullptr; // the meter: ids::limitReduction
+    int reductionIndex_ = -1;
+    float reductionDb_ = 0;                            // as shown: up at once, down at kMeterFall
+    std::atomic<float> shownReduction_ { 0 };         // for the panel
+    void meter (int samples);                          // after each block: the limiter's reduction to the meter
     void handleAsyncUpdate() override;    // tells the host the latency, on the message thread
     void run (int section, float* l, float* r, int n);
     void limit (float* l, float* r, int n); // last, after the output

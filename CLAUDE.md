@@ -18,7 +18,8 @@
 - The tests open no sound card: `common/build.ps1 effects/TommyFX -Test`.
 - `docs/TommyFX-parameters.tsv` is shipped in the bundle (`Contents/Resources`): JJazzLab builds its own rack from it, stores the ids and
   addresses the host by display name. A test checks it is the plug-in's own; after a change, write it again with `Tests.exe "[.params]"`.
-  Its last column is the longest tail a section can give, for its on-switch. The host's 37th parameter, Bypass, is JUCE's and not in it.
+  Its 7th column is the longest tail a section can give, for its on-switch; its 8th says `meter` for a value the plug-in sets and the host
+  only shows. The host's 38th parameter, Bypass, is JUCE's and not in it.
 - The panel is a tall, narrow strip (the user, 2026-12-18): tabs standing down the left, their names on their side, two columns of
   controls, the output below.
 - Parameter ids name their section before the first underscore (`eq_`, `comp_`, `mod_`, `delay_`, `verb_`, `limit_`) and the section's switch is
@@ -34,3 +35,7 @@
 - The limiter (`source/Limiter.h`, the user's own code) is last, after the output, and its ceiling holds for every sample (a test). It is
   the only latency: told to the host only while it is on (JJazzLab's master, 2026-12-19), changed on the message thread. Off, it is not
   even late.
+- `limit_reduction` is a meter, not a control (the user wanted to see the limiter work, 2026-12-19): the limiter's reduction in dB, up at
+  once and down 20 dB a second, set by the plug-in after each block. VST3 read-only (JUCE's gain-reduction meter category), not
+  automatable, not in `ids::all`, so never in a preset; stripped from the saved state; its moving is not a change of the preset (a test).
+  The panel draws it as a thin bar beside the ceiling.

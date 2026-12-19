@@ -536,6 +536,62 @@ TEST_CASE ("The limiter: nothing above the ceiling, the latency told, and under 
     }
 }
 
+TEST_CASE ("The limiter's meter: its reduction for the host to show, falling after; never a setting, never saved")
+{
+    const double rate = 48000;
+    const auto sine = [] (int i, double r) { // 0 dBFS
+        const auto x = float (std::sin (2 * juce::MathConstants<double>::pi * 220 * i / r));
+        return std::pair { x, x };
+    };
+    const auto silence = [] (int, double) { return std::pair { 0.0f, 0.0f }; };
+    const auto shown = [] (PluginProcessor& p) {
+        auto* q = p.state.getParameter (ids::limitReduction);
+        return q->convertFrom0to1 (q->getValue());
+    };
+    PluginProcessor p;
+    auto* q = p.state.getParameter (ids::limitReduction);
+    REQUIRE (q != nullptr);
+    CHECK (q->getCategory() == juce::AudioProcessorParameter::compressorLimiterGainReductionMeter); // VST3: read-only
+    CHECK_FALSE (q->isAutomatable());
+    p.prepareToPlay (rate, 256);
+    p.chooseFactory (0);
+    set (p, ids::limitOn, 1);
+    set (p, ids::limitCeiling, -6);
+    const bool changedBefore = p.presetChanged();
+    run (p, rate, 1, sine);
+    INFO ("shown " << shown (p) << " dB");
+    CHECK (std::abs (shown (p) - 6.0f) < 0.3f);
+    CHECK (std::abs (p.reduction() - shown (p)) < 0.06f);
+    CHECK (p.presetChanged() == changedBefore); // the meter moving is not a change of the preset
+    juce::MemoryBlock saved;
+    p.getStateInformation (saved);
+    CHECK_FALSE (juce::String::fromUTF8 ((const char*) saved.getData(), int (saved.getSize())).contains (ids::limitReduction));
+    run (p, rate, 0.2, silence);
+    CHECK (shown (p) > 1); // 20 dB a second: still on its way down
+    CHECK (shown (p) < 3);
+    run (p, rate, 0.5, silence);
+    CHECK (shown (p) == 0);
+    SECTION ("off: nothing shown, however loud")
+    {
+        set (p, ids::limitOn, 0);
+        run (p, rate, 1, [] (int i, double) { return std::pair { float (4 * std::sin (i * 0.05)), 0.0f }; });
+        CHECK (shown (p) == 0);
+    }
+    SECTION ("the host's bypass: it falls")
+    {
+        run (p, rate, 0.5, sine);
+        CHECK (shown (p) > 5);
+        juce::AudioBuffer<float> b (2, 256);
+        juce::MidiBuffer midi;
+        for (int i = 0; i < 200; ++i)
+        {
+            b.clear();
+            p.processBlockBypassed (b, midi);
+        }
+        CHECK (shown (p) == 0);
+    }
+}
+
 TEST_CASE ("Nothing old comes back, whatever is switched in whatever order: random sequences")
 {
     // The cases above are the ones someone thought of; JJazzLab found one nobody had (off, on, away and back within one tail). This tries
@@ -926,7 +982,7 @@ double longestTail (const juce::String& onId)
 juce::String parameterTable()
 {
     PluginProcessor p;
-    juce::String out = "id\tname\tmin\tmax\tdefault\tunit or values\tlongest tail s\n";
+    juce::String out = "id\tname\tmin\tmax\tdefault\tunit or values\tlongest tail s\tread-only\n";
     for (auto* parameter : p.getParameters())
     {
         auto* q = dynamic_cast<juce::RangedAudioParameter*> (parameter);
@@ -939,7 +995,8 @@ juce::String parameterTable()
             values = "off | on";
         const double tail = q->getParameterID().endsWith ("_on") ? longestTail (q->getParameterID()) : 0;
         out << q->getParameterID() << "\t" << q->getName (100) << "\t" << range.start << "\t" << range.end << "\t"
-            << q->convertFrom0to1 (q->getDefaultValue()) << "\t" << values << "\t" << (tail > 0 ? juce::String (tail, 2) : juce::String()) << "\n";
+            << q->convertFrom0to1 (q->getDefaultValue()) << "\t" << values << "\t" << (tail > 0 ? juce::String (tail, 2) : juce::String()) << "\t"
+            << (q->getParameterID() == ids::limitReduction ? "meter" : "") << "\n"; // a meter: the plug-in sets it, the host only shows it
     }
     return out;
 }

@@ -44,7 +44,9 @@ private:
     };
     void showTime();
     void open (int section);
-    void timerCallback() override; // the preset's name, with a star once a control has moved
+    void timerCallback() override; // the preset's name, with a star once a control has moved; the limiter's meter
+    juce::Rectangle<int> meterArea() const;
+    float shownReduction_ = 0;
     void presetMenu();
     void saveAs();
 
@@ -61,4 +63,5 @@ private:
     juce::TextButton preset_;
     std::unique_ptr<juce::AlertWindow> asking_;
     juce::TooltipWindow tips_ { this };
+    struct Tip final : juce::Component, juce::SettableTooltipClient {} meterTip_; // over the meter, for its tooltip
 };

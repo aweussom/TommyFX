@@ -125,8 +125,11 @@ PluginEditor::PluginEditor (PluginProcessor& p) : AudioProcessorEditor (p), proc
     preset_.setTooltip ("Presets: the factory's, and your own, saved in %APPDATA%\\TommyFX\\Presets. A star: changed since it was chosen.");
     preset_.onClick = [this] { presetMenu(); };
     addAndMakeVisible (preset_);
+    meterTip_.setTooltip ("How much the limiter turns the sound down, now: 0 to 12 dB, from the top. It falls 20 dB a second.");
+    meterTip_.setInterceptsMouseClicks (true, false);
+    addAndMakeVisible (meterTip_);
     timerCallback();
-    startTimerHz (4);
+    startTimerHz (30);
     showTime();
     open (processor_.page);
     setSize (kContentX + kColumns * kCell + kMargin, kOutputY + kOutputHeight + kMargin);
@@ -145,6 +148,16 @@ void PluginEditor::timerCallback()
                       + (processor_.presetChanged() ? " *" : "");
     if (preset_.getButtonText() != text)
         preset_.setButtonText (text);
+    if (const float db = processor_.reduction(); std::abs (db - shownReduction_) > 0.05f || (db == 0 && shownReduction_ != 0))
+    {
+        shownReduction_ = db;
+        repaint (meterArea());
+    }
+}
+
+juce::Rectangle<int> PluginEditor::meterArea() const // a thin bar at the right of the limiter's column, under its switch
+{
+    return { kContentX + kColumns * kCell - 12, kOutputY + kTitle + 2, 6, kRow - 14 };
 }
 
 void PluginEditor::presetMenu()
@@ -259,6 +272,7 @@ void PluginEditor::resized()
             c->list->setBounds (c->area.getX() + 6, c->area.getY() + 26, c->area.getWidth() - 12, 28);
     }
     limiter_.setBounds (kContentX + kCell + 6, kOutputY + 2, kCell - 12, 22);
+    meterTip_.setBounds (meterArea().expanded (3, 0));
     for (auto& c : cells_)
         if (c->list != nullptr && delayNote_ == c->list.get())
             pingPong_.setBounds (c->area.getX() + 6, c->area.getY() + 62, c->area.getWidth() - 6, 22);
@@ -302,6 +316,16 @@ void PluginEditor::paint (juce::Graphics& g)
     box ({ kContentX, kTop, kColumns * kCell, kHeight }, kSections[size_t (processor_.page)].title);
     box ({ kContentX, kOutputY, kColumns * kCell, kOutputHeight }, ""); // its name over the left column, the limiter's switch over the right
     g.drawText ("OUTPUT", kContentX, kOutputY, kCell, 26, juce::Justification::centred);
+    {
+        const auto m = meterArea().toFloat(); // the limiter's reduction, down from the top; full at 12 dB
+        g.setColour (module);
+        g.fillRoundedRectangle (m, 2.0f);
+        if (shownReduction_ > 0)
+        {
+            g.setColour (accent);
+            g.fillRoundedRectangle (m.withHeight (m.getHeight() * juce::jlimit (0.0f, 1.0f, shownReduction_ / 12)), 2.0f);
+        }
+    }
     g.setColour (text);
     g.setFont (juce::FontOptions (13.5f));
     for (auto& c : cells_)
