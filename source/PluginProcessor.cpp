@@ -57,6 +57,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout layout()
     number (ids::verbMix, "Reverb Level", 0, 100, 25, "%", 0);
     number (ids::output, "Output", -24, 12, 0, "dB", 1);
     choice (ids::verbPlate, "Reverb Plate", StringArray (kPlates, int (std::size (kPlates))), 2);
+    toggle (ids::limitOn, "Limiter", false);
+    number (ids::limitCeiling, "Limiter Ceiling", -12, 0, -1, "dB", 1);
     return l;
 }
 } // namespace
@@ -73,6 +75,7 @@ PluginProcessor::PluginProcessor()
 
 PluginProcessor::~PluginProcessor()
 {
+    cancelPendingUpdate();
     for (auto* parameter : getParameters())
         parameter->removeListener (this);
 }
@@ -84,7 +87,7 @@ void PluginProcessor::parameterGestureChanged (int index, bool starting)
     const auto* parameter = dynamic_cast<const juce::AudioProcessorParameterWithID*> (getParameters()[index]);
     if (parameter == nullptr)
         return;
-    const auto id = parameter->paramID; // eq_..., comp_..., mod_..., delay_..., verb_...: its section is eq_on, comp_on, ...
+    const auto id = parameter->paramID; // eq_..., comp_..., mod_..., delay_..., verb_..., limit_...: its section is eq_on, comp_on, ...
     const auto onId = id.upToFirstOccurrenceOf ("_", false, false) + "_on";
     if (id != onId)
         if (auto* on = state.getParameter (onId); on != nullptr && on->getValue() < 0.5f)
@@ -117,6 +120,11 @@ void PluginProcessor::prepareToPlay (double rate, int)
     out_.reset (rate, 0.02);
     apply (kDefaultBpm);
     out_.setCurrentAndTargetValue (out_.getTargetValue());
+    limit_.prepare (rate);
+    limit_.setCeiling (get (ids::limitCeiling));
+    limitFade_ = on (ids::limitOn) ? 1.0f : 0.0f;
+    latencyOn_ = on (ids::limitOn);
+    setLatencySamples (latencyOn_ ? limit_.latency() : 0);
     for (size_t s = 0; s < fade_.size(); ++s)
         fade_[s] = on (std::array { ids::eqOn, ids::compOn, ids::modOn, ids::delayOn, ids::verbOn }[s]) ? 1.0f : 0.0f;
 }
@@ -146,7 +154,10 @@ void PluginProcessor::apply (double bpm)
     verb_.set ({ hallOf (int (std::lround (get (ids::verbType))), int (std::lround (get (ids::verbPlate)))), 0.01 * get (ids::verbLength), 0.001 * get (ids::verbPreDelay), get (ids::verbTone), get (ids::verbLowCut),
         0.01 * get (ids::verbMix) });
     out_.setTargetValue (juce::Decibels::decibelsToGain (get (ids::output)));
+    limit_.setCeiling (get (ids::limitCeiling));
 }
+
+void PluginProcessor::handleAsyncUpdate() { setLatencySamples (latencyOn_ ? limit_.latency() : 0); }
 
 void PluginProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
 {
@@ -167,6 +178,12 @@ void PluginProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
         bypassed_ = false;
         fade_.fill (0);
         verb_.idle (0);
+        limitFade_ = 0;
+    }
+    if (const bool limiting = on (ids::limitOn); limiting != latencyOn_) // the host hears of it on the message thread
+    {
+        latencyOn_ = limiting;
+        triggerAsyncUpdate();
     }
     const std::array<bool, 5> now { on (ids::eqOn), on (ids::compOn), on (ids::modOn), on (ids::delayOn), on (ids::verbOn) };
     const float step = float (1 / (kFadeSeconds * rate_));
@@ -211,6 +228,32 @@ void PluginProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
             l[i] *= g;
             r[i] *= g;
         }
+        limit (l, r, m);
+    }
+}
+
+void PluginProcessor::limit (float* l, float* r, int n)
+{
+    const bool now = on (ids::limitOn);
+    if (limitFade_ == 0 && !now)
+        return; // off is off: not even late
+    if (limitFade_ == 0) // switched on: it starts empty
+        limit_.clear();
+    if (limitFade_ == 1 && now)
+    {
+        limit_.process (l, r, n);
+        return;
+    }
+    // switched on or off: from the sound as it is to the limited one, which comes late, over kFadeSeconds
+    std::copy (l, l + n, wetL_.data());
+    std::copy (r, r + n, wetR_.data());
+    limit_.process (wetL_.data(), wetR_.data(), n);
+    const float step = float (1 / (kFadeSeconds * rate_));
+    for (int i = 0; i < n; ++i)
+    {
+        limitFade_ = juce::jlimit (0.0f, 1.0f, limitFade_ + (now ? step : -step));
+        l[i] += limitFade_ * (wetL_[size_t (i)] - l[i]);
+        r[i] += limitFade_ * (wetR_[size_t (i)] - r[i]);
     }
 }
 

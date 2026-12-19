@@ -4,6 +4,7 @@
 #include "Airwindows.h"
 #include "Delay.h"
 #include "Eq.h"
+#include "Limiter.h"
 #include "Modulation.h"
 #include "Presets.h"
 #include "Reverb.h"
@@ -21,10 +22,10 @@ inline constexpr const char *eqOn = "eq_on", *eqLowCut = "eq_low_cut", *eqLowHz 
                             *delayPingPong = "delay_ping_pong", *delayMix = "delay_mix",
                             *verbOn = "verb_on", *verbType = "verb_type", *verbLength = "verb_length", *verbPreDelay = "verb_pre_delay", *verbTone = "verb_tone",
                             *verbLowCut = "verb_low_cut", *verbMix = "verb_mix",
-                            *output = "output", *verbPlate = "verb_plate";
+                            *output = "output", *verbPlate = "verb_plate", *limitOn = "limit_on", *limitCeiling = "limit_ceiling";
 inline constexpr std::array all { eqOn, eqLowCut, eqLowHz, eqLowDb, eqMidHz, eqMidDb, eqMidQ, eqHighHz, eqHighDb, compOn, compAmount, compMix, modOn, modType,
     modRate, modDepth, modFeedback, modMix, delayOn, delayNote, delayMs, delayFeedback, delayTone, delayPingPong, delayMix, verbOn, verbType, verbLength,
-    verbPreDelay, verbTone, verbLowCut, verbMix, output, verbPlate };
+    verbPreDelay, verbTone, verbLowCut, verbMix, output, verbPlate, limitOn, limitCeiling };
 } // namespace ids
 
 /** The reverb types on the panel, and the three plates behind "Plate". Saved in projects: new ones at the end. */
@@ -42,7 +43,7 @@ inline int hallOf (int type, int plate)
 inline constexpr const char* kNotes[] { "Free", "1/16", "1/8 triplet", "1/8", "1/8 dotted", "1/4 triplet", "1/4", "1/4 dotted", "1/2", "1/2 dotted", "1/1" };
 inline constexpr double kBeats[] { 0, 0.25, 1.0 / 3, 0.5, 0.75, 2.0 / 3, 1, 1.5, 2, 3, 4 };
 
-class PluginProcessor final : public juce::AudioProcessor, private juce::AudioProcessorParameter::Listener
+class PluginProcessor final : public juce::AudioProcessor, private juce::AudioProcessorParameter::Listener, private juce::AsyncUpdater
 {
 public:
     PluginProcessor();
@@ -120,7 +121,12 @@ private:
     fx::Delay delay_;
     fx::Reverb verb_;
     juce::SmoothedValue<float> out_;
+    fx::Limiter limit_;
+    float limitFade_ = 0;              // the limiter, last: 0 off, 1 on
+    std::atomic<bool> latencyOn_ { false }; // the latency the host was told is the limiter's
+    void handleAsyncUpdate() override;    // tells the host the latency, on the message thread
     void run (int section, float* l, float* r, int n);
+    void limit (float* l, float* r, int n); // last, after the output
     std::array<float, 5> fade_ {}; // eq, comp, mod, delay, reverb: 0 off, 1 on, between while switching
     bool bypassed_ = false;        // the host bypassed it since the last processBlock
     std::array<float, kChunk> wetL_ {}, wetR_ {};

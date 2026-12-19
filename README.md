@@ -5,7 +5,8 @@ or [all the Tommy instruments at once](https://github.com/aweussom/TommyCommon/r
 Windows 10 or 11, 64-bit; it installs the VST3 plug-in where every host looks for it. Windows may say the installer is from an
 unknown publisher (it is not code-signed): click *More info*, then *Run anyway*. Uninstall it under *Settings > Apps*.
 
-Effects for one track as a VST3 for Windows 11: equalizer, compressor, modulation, delay and reverb, in that order. GPL-3.0-or-later.
+Effects for one track as a VST3 for Windows 11: equalizer, compressor, modulation, delay and reverb, in that order, then the output
+and a brickwall limiter. GPL-3.0-or-later.
 The reverbs and the compressor are Airwindows' (MIT), built in, so there is nothing else to install.
 
 | Section | What |
@@ -15,6 +16,7 @@ The reverbs and the compressor are Airwindows' (MIT), built in, so there is noth
 | Modulation | chorus, flanger, phaser, tremolo, auto-pan, a wah that opens with the level; and the famous choruses: Juno I, II and I+II, Dimension (Depth picks its button 1-4), Ensemble, which move as the hardware did (Rate and Feedback do nothing for them) |
 | Delay | a note value at the song's tempo (from the host; 120 bpm without one) or milliseconds; each repeat darker; ping-pong |
 | Reverb | Cathedral, Guitar Hall, Verbity, Wood Room or Plate, and for Plate: short (Plate A), soft and dark (240) or big (140); length, pre-delay, tone, low cut, level |
+| Limiter | last of all, under the output: no sample goes above the ceiling (-12 to 0 dB, -1 to begin with). For a master or a hot track |
 
 **What it is for.** It was made for playing along with Yamaha arranger styles (Genos, and older Tyros and PSR styles) in a fork of
 [JJazzLab](https://github.com/jjazzboss/JJazzLab): one copy on every track, set from the style's own effect settings, in place of a synthesizer's shared chorus and reverb.
@@ -31,6 +33,9 @@ The table of its parameters is in the plug-in (`Contents/Resources/TommyFX-param
   the track itself, not on a send.
 - **The reverb's low cut** starts at 200 Hz, so a bass drum stays out of the hall.
 - The seven halls are evened out to about the same loudness at the same Level (within 1.5 dB at 40 % length).
+- **The limiter** looks 1.5 ms ahead, so it brings the level down before a peak instead of on it, and lets it back up over 0.1 s.
+  While it is on the sound comes 1.5 ms late, and the host is told so; off, nothing is late. It limits the samples, not the peaks
+  between them: -1 dB leaves room for those. Alone it takes about 0.1 % of one core.
 
 Load, everything on: 1.4 to 1.9 % of one core (Ryzen 9 5950X, 48 kHz, blocks of 256, 2026-12-18).
 

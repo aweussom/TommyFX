@@ -6,7 +6,7 @@ namespace
 struct Place
 {
     const char *id, *name, *help;
-    int section, row, column; // section: its tab, -1 for the output; row is not used; column within the section
+    int section, row, column; // section: its tab, -1 for the output box; row is not used; column within the section or the box
     bool list = false;
 };
 // a tall, narrow strip, for racks side by side: the sections are tabs standing down the left, their names on their side; the open one's
@@ -36,7 +36,8 @@ constexpr Place kPlaces[] {
     { ids::eqHighDb, "High", "Raises or lowers what is above the high frequency.", 0, 0, 7 },
     { ids::compAmount, "Amount", "How hard it compresses.", 1, 0, 0 },
     { ids::compMix, "Mix", "Less than 100 % blends in the sound as it came: parallel compression.", 1, 0, 1 },
-    { ids::output, "Output", "The level out of the whole plug-in.", -1, 2, 8 },
+    { ids::output, "Output", "The level out of the whole plug-in.", -1, 2, 0 },
+    { ids::limitCeiling, "Ceiling", "The limiter's: no sample goes above it. -1 dB leaves room for the peaks between the samples.", -1, 2, 1 },
     { ids::modType, "Type", "Which modulation.", 2, 1, 0, true },
     { ids::modRate, "Rate", "How fast it moves.", 2, 1, 1 },
     { ids::modDepth, "Depth", "How far it moves. For the wah: how easily it opens. Juno and Ensemble move as the hardware did; for Dimension it picks the button, 1 to 4.", 2, 1, 2 },
@@ -79,7 +80,7 @@ PluginEditor::PluginEditor (PluginProcessor& p) : AudioProcessorEditor (p), proc
         auto& cell = *cells_.emplace_back (std::make_unique<Cell>());
         cell.name = place.name;
         cell.section = place.section;
-        cell.area = place.section < 0 ? juce::Rectangle<int> { kContentX + kCell / 2, kOutputY + kTitle, kCell, kRow - 4 }
+        cell.area = place.section < 0 ? juce::Rectangle<int> { kContentX + place.column * kCell, kOutputY + kTitle, kCell, kRow - 4 }
                                       : juce::Rectangle<int> { kContentX + place.column % kColumns * kCell, kTop + kTitle + place.column / kColumns * kRow, kCell, kRow - 4 };
         auto* parameter = p.state.getParameter (place.id);
         if (place.list)
@@ -110,6 +111,10 @@ PluginEditor::PluginEditor (PluginProcessor& p) : AudioProcessorEditor (p), proc
                 delayMs_ = cell.knob.get();
         }
     }
+    limiter_.setTooltip ("A brickwall limiter, last of all: nothing goes above the ceiling. The sound comes 1.5 ms late while it is on. "
+                         "Taking hold of the ceiling switches it on.");
+    addAndMakeVisible (limiter_);
+    limiterAttachment_ = std::make_unique<State::ButtonAttachment> (p.state, ids::limitOn, limiter_);
     pingPong_.setTooltip ("Each echo on the other side.");
     addAndMakeVisible (pingPong_);
     pingPongAttachment_ = std::make_unique<State::ButtonAttachment> (p.state, ids::delayPingPong, pingPong_);
@@ -253,6 +258,7 @@ void PluginEditor::resized()
         else
             c->list->setBounds (c->area.getX() + 6, c->area.getY() + 26, c->area.getWidth() - 12, 28);
     }
+    limiter_.setBounds (kContentX + kCell + 6, kOutputY + 2, kCell - 12, 22);
     for (auto& c : cells_)
         if (c->list != nullptr && delayNote_ == c->list.get())
             pingPong_.setBounds (c->area.getX() + 6, c->area.getY() + 62, c->area.getWidth() - 6, 22);
@@ -294,7 +300,8 @@ void PluginEditor::paint (juce::Graphics& g)
         g.drawText (s.title, juce::Rectangle<float> (room.getHeight(), room.getWidth()).withCentre (room.getCentre()), juce::Justification::centred);
     }
     box ({ kContentX, kTop, kColumns * kCell, kHeight }, kSections[size_t (processor_.page)].title);
-    box ({ kContentX, kOutputY, kColumns * kCell, kOutputHeight }, "OUTPUT");
+    box ({ kContentX, kOutputY, kColumns * kCell, kOutputHeight }, ""); // its name over the left column, the limiter's switch over the right
+    g.drawText ("OUTPUT", kContentX, kOutputY, kCell, 26, juce::Justification::centred);
     g.setColour (text);
     g.setFont (juce::FontOptions (13.5f));
     for (auto& c : cells_)

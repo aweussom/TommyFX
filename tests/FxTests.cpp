@@ -468,6 +468,72 @@ TEST_CASE ("Nothing old comes back: a reverb or a chorus taken up again starts e
             run (p, rate, 0.1, silence);
         }
     }
+    SECTION ("the limiter switched off as the music plays, and on again in silence")
+    {
+        PluginProcessor p;
+        set (p, ids::limitOn, 1);
+        p.prepareToPlay (rate, 256);
+        run (p, rate, 1, [m = music()] (int i, double r) mutable {
+            auto [x, y] = m (i, r);
+            return std::pair { 8 * x, 8 * y }; // well over the ceiling
+        });
+        set (p, ids::limitOn, 0);
+        run (p, rate, 0.1, music()); // it fades out while the music goes on: what it holds is music
+        run (p, rate, 0.5, silence);
+        set (p, ids::limitOn, 1);
+        CHECK (peak (run (p, rate, 0.2, silence)) < 1e-6f);
+    }
+}
+
+TEST_CASE ("The limiter: nothing above the ceiling, the latency told, and under the ceiling the sound only comes late")
+{
+    const double rate = 48000;
+    const auto loud = [] {
+        auto m = music();
+        return [m] (int i, double r) mutable { // music 18 dB too loud, with a click now and then on one side only
+            auto [x, y] = m (i, r);
+            const float click = i % 4801 == 0 ? 3.0f : 0.0f;
+            return std::pair { 8 * x + click, 8 * y };
+        };
+    };
+    for (const double ceiling : { -1.0, -6.0, 0.0 })
+    {
+        PluginProcessor p;
+        set (p, ids::limitOn, 1);
+        set (p, ids::limitCeiling, float (ceiling));
+        p.prepareToPlay (rate, 256);
+        CHECK (p.getLatencySamples() == 72);
+        const auto o = run (p, rate, 3, loud());
+        float top = 0;
+        for (const auto* c : { &o.l, &o.r })
+            for (const float x : *c)
+                top = std::max (top, std::abs (x));
+        INFO ("ceiling " << ceiling << " dB, peak " << juce::Decibels::gainToDecibels (top) << " dB");
+        CHECK (top <= float (std::pow (10.0, ceiling / 20)));
+        CHECK (top > float (std::pow (10.0, (ceiling - 0.5) / 20))); // and it does not take more than it must
+    }
+    SECTION ("under the ceiling: the same samples, 72 late")
+    {
+        PluginProcessor p;
+        set (p, ids::limitOn, 1);
+        p.prepareToPlay (rate, 256);
+        std::vector<std::pair<float, float>> in;
+        auto m = music();
+        const auto o = run (p, rate, 2, [&] (int i, double r) {
+            in.push_back (m (i, r));
+            return in.back();
+        });
+        size_t differ = 0;
+        for (size_t i = 72; i < o.l.size(); ++i)
+            differ += (o.l[i] != in[i - 72].first) + (o.r[i] != in[i - 72].second);
+        CHECK (differ == 0);
+    }
+    SECTION ("off: no latency")
+    {
+        PluginProcessor p;
+        p.prepareToPlay (rate, 256);
+        CHECK (p.getLatencySamples() == 0);
+    }
 }
 
 TEST_CASE ("Nothing old comes back, whatever is switched in whatever order: random sequences")
@@ -497,6 +563,8 @@ TEST_CASE ("Nothing old comes back, whatever is switched in whatever order: rand
         set (p, ids::modType, float (modType));
         set (p, ids::modMix, 100);
         set (p, ids::modFeedback, 70);
+        bool limitOn = pick (2) != 0;
+        set (p, ids::limitOn, limitOn ? 1.0f : 0.0f);
         p.prepareToPlay (rate, 256);
         run (p, rate, 1, music());
         // whether each may still hold the music: it was on when the music played and has stayed so
@@ -505,8 +573,13 @@ TEST_CASE ("Nothing old comes back, whatever is switched in whatever order: rand
                             + " delay " + std::to_string (delayOn) + " mod " + std::to_string (modOn) + "/" + std::to_string (modType);
         for (int step = 0; step < 14; ++step)
         {
-            switch (pick (6))
+            switch (pick (7))
             {
+                case 5: // the limiter holds only its look-ahead, gone well within the silence below; it must never bring that back
+                    limitOn = !limitOn;
+                    set (p, ids::limitOn, limitOn ? 1.0f : 0.0f);
+                    steps += limitOn ? ", limit on" : ", limit off";
+                    break;
                 case 0:
                     verbOn = !verbOn, verbHolds = false;
                     set (p, ids::verbOn, verbOn ? 1.0f : 0.0f);
@@ -580,7 +653,7 @@ TEST_CASE ("Everything off: the sound goes through bit for bit, with no latency,
     // JJazzLab puts a TommyFX with every section off on the master of every song (2026-12-18)
     const double rate = 48000;
     PluginProcessor p;
-    for (const auto* id : { ids::eqOn, ids::compOn, ids::modOn, ids::delayOn, ids::verbOn })
+    for (const auto* id : { ids::eqOn, ids::compOn, ids::modOn, ids::delayOn, ids::verbOn, ids::limitOn })
         set (p, id, 0);
     p.prepareToPlay (rate, 256);
     CHECK (p.getLatencySamples() == 0);
@@ -601,7 +674,7 @@ TEST_CASE ("Everything off: the sound goes through bit for bit, with no latency,
 TEST_CASE ("Switching a section on or off fades, so it never clicks")
 {
     const double rate = 48000;
-    for (const auto* id : { ids::eqOn, ids::compOn, ids::modOn, ids::delayOn, ids::verbOn })
+    for (const auto* id : { ids::eqOn, ids::compOn, ids::modOn, ids::delayOn, ids::verbOn, ids::limitOn })
     {
         PluginProcessor p;
         set (p, ids::eqMidDb, 12);
@@ -672,7 +745,7 @@ TEST_CASE ("The wah keeps the body of the sound")
 TEST_CASE ("Taking hold of a section's control switches it on; automation does not")
 {
     PluginProcessor p;
-    for (const auto& [control, on] : { std::pair { ids::verbLength, ids::verbOn }, std::pair { ids::eqMidDb, ids::eqOn }, std::pair { ids::modType, ids::modOn },
+    for (const auto& [control, on] : { std::pair { ids::limitCeiling, ids::limitOn }, std::pair { ids::verbLength, ids::verbOn }, std::pair { ids::eqMidDb, ids::eqOn }, std::pair { ids::modType, ids::modOn },
              std::pair { ids::delayPingPong, ids::delayOn }, std::pair { ids::compMix, ids::compOn } })
     {
         auto* parameter = p.state.getParameter (control);
@@ -725,12 +798,20 @@ TEST_CASE ("The state comes back")
     CHECK (std::abs (q.state.getRawParameterValue (ids::eqMidDb)->load() + 4.5f) < 0.01f);
 }
 
+TEST_CASE ("Load, the limiter alone", "[.cpu]")
+{
+    PluginProcessor p;
+    set (p, ids::limitOn, 1);
+    p.prepareToPlay (48000, 256);
+    const auto o = run (p, 48000, 10, music());
+    WARN ("the limiter alone: " << 100 * o.load << " % of one core, with making the test's sound");
+}
 TEST_CASE ("Load, everything on", "[.cpu]")
 {
     for (int type = 0; type < 7; ++type)
     {
         PluginProcessor p;
-        for (const auto* id : { ids::eqOn, ids::compOn, ids::modOn, ids::delayOn, ids::verbOn })
+        for (const auto* id : { ids::eqOn, ids::compOn, ids::modOn, ids::delayOn, ids::verbOn, ids::limitOn })
             set (p, id, 1);
         set (p, ids::eqMidDb, 3);
         hall (p, type);
@@ -745,6 +826,7 @@ TEST_CASE ("A picture of the panel", "[.snapshot]")
     PluginProcessor p;
     set (p, ids::verbOn, 1);
     set (p, ids::delayOn, 1);
+    set (p, ids::limitOn, 1);
     std::unique_ptr<juce::AudioProcessorEditor> e (p.createEditor());
     const auto image = e->createComponentSnapshot (e->getLocalBounds(), true, 1.5f);
     juce::FileOutputStream f (juce::File (juce::SystemStats::getEnvironmentVariable ("TOMMY_OUT", ".")).getChildFile ("TommyFX.png"));
@@ -925,7 +1007,7 @@ TEST_CASE ("Every factory preset names real controls, in range; each sets every 
         CHECK (finite);
     }
     p.chooseFactory (0); // Dry: every section off
-    for (const auto* on : { ids::eqOn, ids::compOn, ids::modOn, ids::delayOn, ids::verbOn })
+    for (const auto* on : { ids::eqOn, ids::compOn, ids::modOn, ids::delayOn, ids::verbOn, ids::limitOn })
         CHECK (p.state.getParameter (on)->getValue() < 0.5f);
 }
 

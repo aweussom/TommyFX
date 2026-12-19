@@ -18,10 +18,10 @@
 - The tests open no sound card: `common/build.ps1 effects/TommyFX -Test`.
 - `docs/TommyFX-parameters.tsv` is shipped in the bundle (`Contents/Resources`): JJazzLab builds its own rack from it, stores the ids and
   addresses the host by display name. A test checks it is the plug-in's own; after a change, write it again with `Tests.exe "[.params]"`.
-  Its last column is the longest tail a section can give, for its on-switch. The host's 35th parameter, Bypass, is JUCE's and not in it.
+  Its last column is the longest tail a section can give, for its on-switch. The host's 37th parameter, Bypass, is JUCE's and not in it.
 - The panel is a tall, narrow strip (the user, 2026-12-18): tabs standing down the left, their names on their side, two columns of
   controls, the output below.
-- Parameter ids name their section before the first underscore (`eq_`, `comp_`, `mod_`, `delay_`, `verb_`) and the section's switch is
+- Parameter ids name their section before the first underscore (`eq_`, `comp_`, `mod_`, `delay_`, `verb_`, `limit_`) and the section's switch is
   `<section>_on`: JJazzLab folds a section that is off by these two rules (2026-12-18). A new parameter keeps them.
 - Nothing old may come back: what a section, a hall or a line held before is never heard again when it is taken up (the user heard "a
   slightly dull piano note", 2026-12-18). Two tests: "Nothing old comes back" (the cases found) and its random sequences, which
@@ -31,3 +31,6 @@
   is shipped beside the parameter table and checked by the same test. `setCurrentProgram` with the program already in force changes
   nothing (a restored project keeps its own values); the panel's `chooseFactory` always sets it.
 - The user's presets are XML files in `%APPDATA%/TommyFX/Presets`, values in the controls' own units. Tests use `folderForTests`.
+- The limiter (`source/Limiter.h`, the user's own code) is last, after the output, and its ceiling holds for every sample (a test). It is
+  the only latency: told to the host only while it is on (JJazzLab's master, 2026-12-19), changed on the message thread. Off, it is not
+  even late.
