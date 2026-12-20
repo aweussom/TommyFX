@@ -13,7 +13,8 @@ model already listed keeps its number, a new one gets the next free number, beca
 hosts store the number (amp_model) and must find the same model next year.
 A model whose .nam exists is not trained again. Results go to <amps>/train-log.tsv.
 
-Run it with the venv that has the trainer (ext/nam-venv).
+Run it with the venv that has the trainer (ext/nam-venv). That venv is made from the Store's Python, which cannot write to
+%APPDATA% (Windows puts it in the package's own folder): give --amps a folder outside AppData and copy from there.
 """
 import argparse
 import os
@@ -56,6 +57,14 @@ def main():
     ap.add_argument("--force", action="store_true", help="train again even if the .nam exists (new takes)")
     ap.add_argument("--ignore-checks", action="store_true", help="train even if the trainer's data checks fail")
     args = ap.parse_args()
+
+    # Python from the Microsoft Store (and a venv made from it) writes AppData into its own package folder, where TommyFX never looks
+    # (2026-12-20: the first models landed in ...\Packages\PythonSoftwareFoundation...\LocalCache\Roaming). Train elsewhere, then copy.
+    appdata = Path(os.environ.get("APPDATA", "")).resolve()
+    store = "PythonSoftwareFoundation" in str(Path(sys.base_prefix)) or "WindowsApps" in str(Path(sys.base_prefix))
+    if store and appdata.parts and args.amps.resolve().is_relative_to(appdata):
+        sys.exit(f"this Python is the Store's: what it writes under {appdata} goes to its package folder instead. Give --amps a folder "
+                 "outside AppData and copy the .nam files and amps.tsv to %APPDATA%/TommyFX/Amps afterwards.")
 
     from nam.train.core import train  # slow import: after the arguments are known
 
