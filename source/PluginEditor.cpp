@@ -11,9 +11,9 @@ struct Place
 };
 // a tall, narrow strip, for racks side by side: the sections are tabs standing down the left, their names on their side; the open one's
 // controls to the right in two columns; the output below
-constexpr int kMargin = 12, kPresetY = 42, kTop = 78, kTabWidth = 40, kCell = 96, kRow = 104, kColumns = 2, kRows = 4, kTitle = 26;
+constexpr int kMargin = 12, kPresetY = 42, kTop = 78, kTabWidth = 40, kCell = 96, kRow = 104, kColumns = 2, kRows = 5, kTitle = 26;
 constexpr int kContentX = kMargin + kTabWidth + 6, kHeight = kTitle + kRows * kRow, kOutputY = kTop + kHeight + 8, kOutputHeight = kTitle + kRow;
-constexpr int kTabHeight = (kOutputY + kOutputHeight - kTop + 4) / 5; // the tabs run the whole height, so their names fit
+constexpr int kTabHeight = (kOutputY + kOutputHeight - kTop + 4) / 6; // the tabs run the whole height, so their names fit
 struct SectionPlace
 {
     const char *title, *on, *help;
@@ -24,6 +24,8 @@ constexpr SectionPlace kSections[] {
     { "MODULATION", ids::modOn, "Chorus, flanger, phaser, tremolo, auto-pan, a wah that opens with the level, or a famous chorus: Juno, Dimension, Ensemble." },
     { "DELAY", ids::delayOn, "Echoes in time with the song. Each repeat is darker than the last." },
     { "REVERB", ids::verbOn, "Halls, a room and three plates by Airwindows. The low cut keeps the bass drum out." },
+    { "AMP", ids::ampOn, "A guitar amp, pedal or cabinet: a Neural Amp Modeler model of your own, from %APPDATA%\\TommyFX\\Amps. It plays first, before "
+                          "the equalizer. Without a model the sound goes through." },
 };
 constexpr Place kPlaces[] {
     { ids::eqLowCut, "Low Cut", "Takes away what is below. 20 Hz is off.", 0, 0, 0 },
@@ -55,6 +57,9 @@ constexpr Place kPlaces[] {
     { ids::verbTone, "Tone", "Takes the top off the hall.", 4, 2, 4 },
     { ids::verbLowCut, "Low Cut", "Keeps the bass out of the hall. 200 Hz keeps a bass drum dry.", 4, 2, 5 },
     { ids::verbMix, "Level", "How loud the hall is. The sound itself stays.", 4, 2, 6 },
+    { ids::ampModel, "Model", "Which of your amp models: the names in amps.tsv in %APPDATA%\\TommyFX\\Amps.", 5, 3, 0, true },
+    { ids::ampInput, "Input", "How hard the amp is driven: more is dirtier.", 5, 3, 2 },
+    { ids::ampOutput, "Output", "The amp's level out.", 5, 3, 3 },
 };
 } // namespace
 
@@ -83,7 +88,27 @@ PluginEditor::PluginEditor (PluginProcessor& p) : AudioProcessorEditor (p), proc
         cell.area = place.section < 0 ? juce::Rectangle<int> { kContentX + place.column * kCell, kOutputY + kTitle, kCell, kRow - 4 }
                                       : juce::Rectangle<int> { kContentX + place.column % kColumns * kCell, kTop + kTitle + place.column / kColumns * kRow, kCell, kRow - 4 };
         auto* parameter = p.state.getParameter (place.id);
-        if (place.list)
+        if (juce::StringRef (place.id) == juce::StringRef (ids::ampModel)) // the user's own models, by their number; both columns, for long names
+        {
+            cell.area.setWidth (kColumns * kCell);
+            cell.list = std::make_unique<juce::ComboBox>();
+            for (const auto& m : PluginProcessor::ampModels())
+                cell.list->addItem (juce::String (m.number) + "  " + m.name, m.number + 1);
+            cell.list->setTextWhenNothingSelected ("(none)");
+            cell.list->setTextWhenNoChoicesAvailable ("(no models)");
+            cell.list->setTooltip (place.help);
+            addAndMakeVisible (*cell.list);
+            auto* list = cell.list.get();
+            ampModel_ = std::make_unique<juce::ParameterAttachment> (*parameter, [list] (float v) {
+                list->setSelectedId (int (std::lround (v)) + 1, juce::dontSendNotification);
+            });
+            list->onChange = [this, list] {
+                if (list->getSelectedId() > 0)
+                    ampModel_->setValueAsCompleteGesture (float (list->getSelectedId() - 1));
+            };
+            ampModel_->sendInitialUpdate();
+        }
+        else if (place.list)
         {
             cell.list = std::make_unique<juce::ComboBox>();
             cell.list->addItemList (parameter->getAllValueStrings(), 1);

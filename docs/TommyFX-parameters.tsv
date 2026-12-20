@@ -36,3 +36,7 @@ verb_plate	Reverb Plate	0	2	2	Short (A) | Soft (240) | Big (140)
 limit_on	Limiter	0	1	0	off | on		
 limit_ceiling	Limiter Ceiling	-12	0	-1	dB		
 limit_reduction	Limiter Reduction	0	24	0	dB		meter
+amp_on	Amp	0	1	0	off | on		
+amp_model	Amp Model	0	999	0			
+amp_input	Amp Input	-24	24	0	dB		
+amp_output	Amp Output	-24	24	0	dB		

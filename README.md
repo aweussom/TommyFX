@@ -17,6 +17,7 @@ The reverbs and the compressor are Airwindows' (MIT), built in, so there is noth
 | Delay | a note value at the song's tempo (from the host; 120 bpm without one) or milliseconds; each repeat darker; ping-pong |
 | Reverb | Cathedral, Guitar Hall, Verbity, Wood Room or Plate, and for Plate: short (Plate A), soft and dark (240) or big (140); length, pre-delay, tone, low cut, level |
 | Limiter | last of all, under the output: no sample goes above the ceiling (-12 to 0 dB, -1 to begin with). For a master or a hot track |
+| Amp | first of all: a guitar amp, pedal or cabinet as a [Neural Amp Modeler](https://github.com/sdatkinson/neural-amp-modeler) model of your own (below); input and output level |
 
 **What it is for.** It was made for playing along with the styles of the most famous arranger keyboard (and of its older siblings) in a fork of
 [JJazzLab](https://github.com/jjazzboss/JJazzLab): one copy on every track, set from the style's own effect settings, in place of a synthesizer's shared chorus and reverb.
@@ -38,6 +39,12 @@ The table of its parameters is in the plug-in (`Contents/Resources/TommyFX-param
   between them: -1 dB leaves room for those. Alone it takes about 0.1 % of one core.
   The thin bar beside Ceiling shows how much it turns the sound down (full at 12 dB); a host can read the same as
   `limit_reduction`, a read-only meter that is never saved.
+
+- **The amp** plays models you have, not ones that come with TommyFX: put `.nam` files (or `.wav` cabinet impulse responses) in
+  `%APPDATA%\TommyFX\Amps` with a list, `amps.tsv`, a line each: a number, a tab, a name, a tab, the file name. The number is what a
+  project or preset stores, so keep a number for its model. NAM models can be trained from a recording of any amp
+  ([how](https://neural-amp-modeler.readthedocs.io)). It is mono: the two sides are mixed and come out of the model on both. Without a
+  model the sound goes through. A standard NAM model takes about 11 % of one core; lighter ones less.
 
 Load, everything on: 1.4 to 1.9 % of one core (Ryzen 9 5950X, 48 kHz, blocks of 256, 2026-12-18).
 

@@ -66,6 +66,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout layout()
             .withAutomatable (false)
             .withCategory (AudioProcessorParameter::compressorLimiterGainReductionMeter) // VST3: read-only
             .withStringFromValueFunction ([] (float v, int) { return String (v, 1) + " dB"; })));
+    toggle (ids::ampOn, "Amp", false);
+    l.add (std::make_unique<AudioParameterInt> (ParameterID { ids::ampModel, 1 }, "Amp Model", 0, 999, 0));
+    number (ids::ampInput, "Amp Input", -24, 24, 0, "dB", 1);
+    number (ids::ampOutput, "Amp Output", -24, 24, 0, "dB", 1);
     return l;
 }
 } // namespace
@@ -80,10 +84,14 @@ PluginProcessor::PluginProcessor()
     reductionIndex_ = reduction_->getParameterIndex();
     for (auto* parameter : getParameters())
         parameter->addListener (this);
+    startTimerHz (10);
 }
 
 PluginProcessor::~PluginProcessor()
 {
+    stopTimer();
+    while (ampLoading_.load()) // the loader thread holds this
+        juce::Thread::sleep (5);
     cancelPendingUpdate();
     for (auto* parameter : getParameters())
         parameter->removeListener (this);
@@ -135,7 +143,63 @@ void PluginProcessor::prepareToPlay (double rate, int)
     latencyOn_ = on (ids::limitOn);
     setLatencySamples (latencyOn_ ? limit_.latency() : 0);
     for (size_t s = 0; s < fade_.size(); ++s)
-        fade_[s] = on (std::array { ids::eqOn, ids::compOn, ids::modOn, ids::delayOn, ids::verbOn }[s]) ? 1.0f : 0.0f;
+        fade_[s] = on (std::array { ids::eqOn, ids::compOn, ids::modOn, ids::delayOn, ids::verbOn, ids::ampOn }[s]) ? 1.0f : 0.0f;
+    loadAmp (true);
+}
+
+juce::File PluginProcessor::ampFolder()
+{
+    if (ampFolderForTests != juce::File())
+        return ampFolderForTests;
+    return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory).getChildFile ("TommyFX").getChildFile ("Amps");
+}
+
+std::vector<AmpModel> PluginProcessor::ampModels()
+{
+    std::vector<AmpModel> models;
+    juce::StringArray lines;
+    ampFolder().getChildFile ("amps.tsv").readLines (lines);
+    for (const auto& line : lines)
+    {
+        if (line.trimStart().startsWith ("#") || line.trim().isEmpty())
+            continue;
+        const auto cols = juce::StringArray::fromTokens (line, "\t", {});
+        if (cols.size() >= 3 && cols[0].trim().containsOnly ("0123456789"))
+            models.push_back ({ cols[0].trim().getIntValue(), cols[1].trim(), ampFolder().getChildFile (cols[2].trim()) });
+    }
+    std::sort (models.begin(), models.end(), [] (const auto& a, const auto& b) { return a.number < b.number; });
+    return models;
+}
+
+void PluginProcessor::loadAmp (bool now)
+{
+    const int wanted = int (std::lround (get (ids::ampModel)));
+    const double rate = rate_;
+    if (wanted == ampWanted_.load() && rate == ampRate_.load())
+        return;
+    juce::File file;
+    for (const auto& m : ampModels())
+        if (m.number == wanted && m.file.existsAsFile())
+            file = m.file;
+    ampWanted_ = wanted;
+    ampRate_ = rate;
+    if (now)
+    {
+        amp_.load (file, rate);
+        return;
+    }
+    ampLoading_ = true;
+    juce::Thread::launch ([this, file, rate] {
+        amp_.load (file, rate);
+        ampLoading_ = false;
+    });
+}
+
+void PluginProcessor::timerCallback()
+{
+    amp_.collect();
+    if (!ampLoading_.load())
+        loadAmp (false);
 }
 
 double PluginProcessor::getTailLengthSeconds() const
@@ -195,14 +259,14 @@ void PluginProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
         latencyOn_ = limiting;
         triggerAsyncUpdate();
     }
-    const std::array<bool, 5> now { on (ids::eqOn), on (ids::compOn), on (ids::modOn), on (ids::delayOn), on (ids::verbOn) };
+    const std::array<bool, 6> now { on (ids::eqOn), on (ids::compOn), on (ids::modOn), on (ids::delayOn), on (ids::verbOn), on (ids::ampOn) };
     const float step = float (1 / (kFadeSeconds * rate_));
     for (int at = 0; at < n; at += kChunk)
     {
         const int m = juce::jmin (kChunk, n - at);
         float* l = buffer.getWritePointer (0, at);
         float* r = buffer.getWritePointer (1, at);
-        for (size_t s = 0; s < now.size(); ++s)
+        for (const size_t s : { size_t (5), size_t (0), size_t (1), size_t (2), size_t (3), size_t (4) }) // the amp first, as a guitar's would be
         {
             float& f = fade_[s];
             if (f == 0 && !now[s])
@@ -213,6 +277,7 @@ void PluginProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
                     case 0: eq_.clear(); break;
                     case 2: mod_.clear(); break;
                     case 3: delay_.clear(); break;
+                    case 5: amp_.clear(); break;
                     default: break;
                 }
             if (f == 1 && now[s])
@@ -232,6 +297,8 @@ void PluginProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
         }
         if (fade_[4] == 0 && verb_.busy())
             verb_.idle (m);
+        if (fade_[5] == 0)
+            amp_.idle (m); // what it held dies away, so it starts empty
         for (int i = 0; i < m; ++i)
         {
             const float g = out_.getNextValue();
@@ -294,6 +361,7 @@ void PluginProcessor::run (int section, float* l, float* r, int n)
         }
         case 2: mod_.process (l, r, n); break;
         case 3: delay_.process (l, r, n); break;
+        case 5: amp_.process (l, r, n, juce::Decibels::decibelsToGain (get (ids::ampInput)), juce::Decibels::decibelsToGain (get (ids::ampOutput))); break;
         default: verb_.process (l, r, n);
     }
 }

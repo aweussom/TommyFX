@@ -15,6 +15,12 @@
 - A section switched on or off fades over 20 ms; one switched on starts empty. A test looks for clicks.
 - Nothing is allocated, locked or printed on the audio thread.
 - `source/Eq.h` is for TommyMaster too (`../../common/TODO.md`).
+- **The amp** (`source/Amp.*`, NAM's core, MIT) plays first. Its models are the user's, never in the repository or a release: the
+  keyboard's amps modelled from soundfreeze's recordings stay private like its samples (the user, 2026-12-20). `amp_model` is a number
+  from `amps.tsv` in the Amps folder, not a list. NAM's sources are linked as objects, not a library: each model type registers itself
+  in a static initializer, which the linker otherwise drops ("No config parser registered for architecture: WaveNet").
+- A model does not give silence for silence, so the random sequences, which look for silence, leave the amp out; its own test checks
+  that after off and on it plays as a model that never played. Switched off, it is fed silence for 0.5 s so it holds nothing.
 - The tests open no sound card: `common/build.ps1 effects/TommyFX -Test`.
 - `docs/TommyFX-parameters.tsv` is shipped in the bundle (`Contents/Resources`): JJazzLab builds its own rack from it, stores the ids and
   addresses the host by display name. A test checks it is the plug-in's own; after a change, write it again with `Tests.exe "[.params]"`.

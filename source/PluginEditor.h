@@ -57,6 +57,7 @@ private:
     juce::ToggleButton pingPong_ { "Ping-pong" }, limiter_ { "Limiter" };
     std::unique_ptr<State::ButtonAttachment> limiterAttachment_;
     std::unique_ptr<State::ButtonAttachment> pingPongAttachment_;
+    std::unique_ptr<juce::ParameterAttachment> ampModel_;
     juce::Slider* delayMs_ = nullptr;
     juce::ComboBox* delayNote_ = nullptr;
     juce::ComboBox *verbType_ = nullptr, *verbPlate_ = nullptr;

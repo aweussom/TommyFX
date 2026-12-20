@@ -2,6 +2,7 @@
 #pragma once
 
 #include "Airwindows.h"
+#include "Amp.h"
 #include "Delay.h"
 #include "Eq.h"
 #include "Limiter.h"
@@ -22,10 +23,11 @@ inline constexpr const char *eqOn = "eq_on", *eqLowCut = "eq_low_cut", *eqLowHz 
                             *delayPingPong = "delay_ping_pong", *delayMix = "delay_mix",
                             *verbOn = "verb_on", *verbType = "verb_type", *verbLength = "verb_length", *verbPreDelay = "verb_pre_delay", *verbTone = "verb_tone",
                             *verbLowCut = "verb_low_cut", *verbMix = "verb_mix",
-                            *output = "output", *verbPlate = "verb_plate", *limitOn = "limit_on", *limitCeiling = "limit_ceiling";
+                            *output = "output", *verbPlate = "verb_plate", *limitOn = "limit_on", *limitCeiling = "limit_ceiling",
+                            *ampOn = "amp_on", *ampModel = "amp_model", *ampInput = "amp_input", *ampOutput = "amp_output";
 inline constexpr std::array all { eqOn, eqLowCut, eqLowHz, eqLowDb, eqMidHz, eqMidDb, eqMidQ, eqHighHz, eqHighDb, compOn, compAmount, compMix, modOn, modType,
     modRate, modDepth, modFeedback, modMix, delayOn, delayNote, delayMs, delayFeedback, delayTone, delayPingPong, delayMix, verbOn, verbType, verbLength,
-    verbPreDelay, verbTone, verbLowCut, verbMix, output, verbPlate, limitOn, limitCeiling };
+    verbPreDelay, verbTone, verbLowCut, verbMix, output, verbPlate, limitOn, limitCeiling, ampOn, ampModel, ampInput, ampOutput };
 /** Not a control and not in `all`: a meter the plug-in sets as it plays (the limiter's gain reduction, dB), read-only for the host,
     never saved in a project or a preset. Its place is after limit_ceiling, before the host's Bypass. */
 inline constexpr const char* limitReduction = "limit_reduction";
@@ -46,7 +48,16 @@ inline int hallOf (int type, int plate)
 inline constexpr const char* kNotes[] { "Free", "1/16", "1/8 triplet", "1/8", "1/8 dotted", "1/4 triplet", "1/4", "1/4 dotted", "1/2", "1/2 dotted", "1/1" };
 inline constexpr double kBeats[] { 0, 0.25, 1.0 / 3, 0.5, 0.75, 2.0 / 3, 1, 1.5, 2, 3, 4 };
 
-class PluginProcessor final : public juce::AudioProcessor, private juce::AudioProcessorParameter::Listener, private juce::AsyncUpdater
+/** One amp model the user has: its number (amp_model, saved in projects and presets), its name, its file. */
+struct AmpModel
+{
+    int number = 0;
+    juce::String name;
+    juce::File file;
+};
+
+class PluginProcessor final : public juce::AudioProcessor, private juce::AudioProcessorParameter::Listener, private juce::AsyncUpdater,
+                              private juce::Timer
 {
 public:
     PluginProcessor();
@@ -97,6 +108,16 @@ public:
     /** The preset chosen last, and whether a control has moved since; saved with the project. */
     juce::String presetName() const { return presetName_; }
     bool presetChanged() const { return changed_.load(); }
+    /** The amp models: never part of the plug-in (a model of someone's amp is theirs). %APPDATA%/TommyFX/Amps holds .nam files (or
+        .wav impulse responses) and amps.tsv, a line each: number, tab, name, tab, file name. The number is what amp_model stores, so a
+        number once given keeps its model; # starts a comment. */
+    static juce::File ampFolder();
+    static inline juce::File ampFolderForTests;
+    static std::vector<AmpModel> ampModels();
+    /** The model playing (or being read), its file; none when amp_model names none the user has. */
+    juce::File ampFile() const { return amp_.file(); }
+    juce::String ampError() const { return amp_.error(); }
+
     /** The limiter's gain reduction as the meter shows it, dB (0 or more). */
     float reduction() const { return shownReduction_.load(); }
 
@@ -136,9 +157,15 @@ private:
     std::atomic<float> shownReduction_ { 0 };         // for the panel
     void meter (int samples);                          // after each block: the limiter's reduction to the meter
     void handleAsyncUpdate() override;    // tells the host the latency, on the message thread
+    void timerCallback() override;        // the message thread: the amp model wanted is read on a thread of its own; frees the old one
+    void loadAmp (bool now);              // now: in prepare, before the first block; otherwise on the loader thread
+    fx::Amp amp_;
+    std::atomic<int> ampWanted_ { -1 };   // the amp_model last read for, and the rate
+    std::atomic<double> ampRate_ { 0 };
+    std::atomic<bool> ampLoading_ { false };
     void run (int section, float* l, float* r, int n);
     void limit (float* l, float* r, int n); // last, after the output
-    std::array<float, 5> fade_ {}; // eq, comp, mod, delay, reverb: 0 off, 1 on, between while switching
+    std::array<float, 6> fade_ {}; // eq, comp, mod, delay, reverb, amp: 0 off, 1 on, between while switching. The amp plays first
     bool bypassed_ = false;        // the host bypassed it since the last processBlock
     std::array<float, kChunk> wetL_ {}, wetR_ {};
     double rate_ = 48000;

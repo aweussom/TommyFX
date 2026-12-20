@@ -15,7 +15,10 @@
 Plan:
 1. soundfreeze captures the keyboard's 15 most used guitar amp/drive insertion types as dry/wet pairs at the type's defaults. That is
    about 60 % of the 2,829 parts with an effect (`../../sampler/TommyRompler/docs/guitar-fx.md`). Asked 2026-12-20.
-2. A Neural Amp Modeler player as a new section here. Use NeuralAmpModelerCore (MIT, with Eigen MPL-2.0), which a closed program can
+2. **Done 2026-12-20:** a Neural Amp Modeler player as a new section here (Amp, first in the chain; amp_on/model/input/output).
+   Still open: models trained from soundfreeze's takes, a model at a rate it was not trained for (it plays as it is now, so 44.1 kHz
+   hosts are a little off), stereo amp types (two models?), and the level a model expects (NAM's input calibration).
+   Was: a Neural Amp Modeler player as a new section here. Use NeuralAmpModelerCore (MIT, with Eigen MPL-2.0), which a closed program can
    take too. Train one model per type with the NAM trainer (MIT) on the RTX 3060.
 3. The models are derived from the keyboard's sound, so they are private, like the samples. They are never in the repo or a release. The
    plug-in reads them from a folder, as TommyRompler reads its libraries. Without them the section passes the signal through.

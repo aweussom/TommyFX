@@ -886,6 +886,7 @@ TEST_CASE ("A picture of the panel", "[.snapshot]")
     set (p, ids::verbOn, 1);
     set (p, ids::delayOn, 1);
     set (p, ids::limitOn, 1);
+    p.page = juce::SystemStats::getEnvironmentVariable ("TOMMY_PAGE", "0").getIntValue(); // which tab is open
     std::unique_ptr<juce::AudioProcessorEditor> e (p.createEditor());
     const auto image = e->createComponentSnapshot (e->getLocalBounds(), true, 1.5f);
     juce::FileOutputStream f (juce::File (juce::SystemStats::getEnvironmentVariable ("TOMMY_OUT", ".")).getChildFile ("TommyFX.png"));
@@ -1119,3 +1120,100 @@ TEST_CASE ("The parameter list", "[.params]")
     CHECK (docsPresets().replaceWithText (presetTable()));
 }
 
+
+namespace
+{
+/** A folder like the user's Amps, with one model from NAM's own examples as number 3. */
+struct AmpShelf
+{
+    juce::TemporaryFile dir;
+    AmpShelf()
+    {
+        dir.getFile().createDirectory();
+        juce::File (NAM_EXAMPLES).getChildFile ("wavenet_a1_standard.nam").copyFileTo (dir.getFile().getChildFile ("amp.nam"));
+        dir.getFile().getChildFile ("amps.tsv").replaceWithText ("# number, name, file\n3\tTest amp\tamp.nam\n9\tMissing\tnot-there.nam\n");
+        PluginProcessor::ampFolderForTests = dir.getFile();
+    }
+    ~AmpShelf()
+    {
+        PluginProcessor::ampFolderForTests = juce::File();
+        dir.getFile().deleteRecursively();
+    }
+};
+} // namespace
+
+TEST_CASE ("The amp: a model of the user's plays first; without one the sound goes through")
+{
+    AmpShelf shelf;
+    const double rate = 48000;
+    const auto models = PluginProcessor::ampModels();
+    REQUIRE (models.size() == 2);
+    CHECK (models[0].number == 3);
+    CHECK (models[0].name == "Test amp");
+
+    SECTION ("a number the user has no model for: the sound as it came")
+    {
+        for (const int number : { 0, 9 }) // none, and one whose file is missing
+        {
+            PluginProcessor p;
+            set (p, ids::ampOn, 1);
+            set (p, ids::ampModel, float (number));
+            p.prepareToPlay (rate, 256);
+            CHECK (p.ampFile() == juce::File());
+            const auto o = run (p, rate, 0.5, music());
+            auto source = music();
+            for (size_t i = 0; i < o.l.size(); ++i)
+            {
+                const auto [x, y] = source (int (i), rate);
+                REQUIRE (o.l[i] == x);
+                REQUIRE (o.r[i] == y);
+            }
+        }
+    }
+    SECTION ("a model: it plays, the same on both sides, and the input drives it")
+    {
+        PluginProcessor p;
+        set (p, ids::ampOn, 1);
+        set (p, ids::ampModel, 3);
+        p.prepareToPlay (rate, 256);
+        INFO (p.ampError().toStdString() << " / " << juce::File (NAM_EXAMPLES).getFullPathName().toStdString());
+        REQUIRE (p.ampFile().getFileName() == "amp.nam");
+        const auto o = run (p, rate, 1, sine (220, 0.1f));
+        REQUIRE (finite (o));
+        double diff = 0;
+        auto source = sine (220, 0.1f);
+        for (size_t i = 0; i < o.l.size(); ++i)
+        {
+            diff = std::max (diff, double (std::abs (o.l[i] - source (int (i), rate).first)));
+            REQUIRE (o.l[i] == o.r[i]); // a mono model: both sides
+        }
+        CHECK (diff > 1e-3); // it is not the sound as it came
+        WARN ("amp model: " << db (o.l, 0.5, 1, rate) << " dB out for a sine at -23 dB; load " << o.load * 100 << " %");
+    }
+}
+
+TEST_CASE ("Nothing old comes back from the amp: switched off it plays out its memory on silence, so switched on it starts as a new one")
+{
+    // A model does not give silence for silence (NAM: "neural networks don't know that there's anything special about zero"), so the
+    // random sequences, which look for silence, leave the amp out; here its output after off and on is that of a model that never played.
+    AmpShelf shelf;
+    const double rate = 48000;
+    const auto silence = [] (int, double) { return std::pair { 0.0f, 0.0f }; };
+    PluginProcessor used, fresh;
+    for (auto* p : { &used, &fresh })
+    {
+        set (*p, ids::ampOn, 1);
+        set (*p, ids::ampModel, 3);
+        p->prepareToPlay (rate, 256);
+    }
+    run (used, rate, 1, music());
+    set (used, ids::ampOn, 0);
+    run (used, rate, 1, silence); // longer than its memory
+    set (used, ids::ampOn, 1);
+    const auto a = run (used, rate, 0.3, silence);
+    const auto b = run (fresh, rate, 0.3, silence);
+    float worst = 0;
+    for (size_t i = size_t (0.03 * rate); i < a.l.size(); ++i) // after the fade in
+        worst = std::max (worst, std::abs (a.l[i] - b.l[i]));
+    CHECK (worst < 1e-4f);
+}
