@@ -3,6 +3,10 @@
 
   python tools/fx_fingerprint.py make battery.wav           writes the test file (48 kHz, 24-bit mono, about 45 s)
   python tools/fx_fingerprint.py measure out.wav [--json f]  numbers for a recording of it through an effect
+  python tools/fx_fingerprint.py make-rev battery-rev.wav   the sweep alone, -6 dBFS, then 10 s of silence (17 s), for reverbs
+  python tools/fx_fingerprint.py ir rec.wav ir.wav [--seconds 8] [--align]   the impulse response of a recording of battery-rev.wav,
+                                                            which is taken to start with the file (--align: find it by the sweep)
+                                                            (24-bit, channels as recorded, 1.0 = the level that went in)
 
 The recording may be mono or stereo and may start late: it is aligned to the file by the sweep. The same file through a keyboard's
 effect and through a TommyFX preset gives two fingerprints to compare: gain and frequency response, reverb length, delay taps,
@@ -35,6 +39,7 @@ STEPS = (28.0, 1.0, list(range(-48, 1, 6)))
 CLICK = 38.0
 NOISE = (45.0, 14.0, -18.0)
 LENGTH = 62.0
+REV_LEVEL, REV_LENGTH = -6.0, 17.0  # battery-rev.wav: the sweep of SWEEP at this level, a tail long enough for a hall
 
 
 def db(x):
@@ -74,11 +79,11 @@ def battery():
 
 
 def write(path, x):
-    q = np.clip(np.round(x * 8388607), -8388608, 8388607).astype("<i4")
-    b = q.tobytes()
-    raw = b"".join(b[i:i + 3] for i in range(0, len(b), 4))
+    x = np.atleast_2d(x)
+    q = np.clip(np.round(x.T * 8388607), -8388608, 8388607).astype("<i4")
+    raw = q.reshape(-1, 1).view(np.uint8).reshape(-1, 4)[:, :3].tobytes()
     with wave.open(path, "wb") as w:
-        w.setnchannels(1); w.setsampwidth(3); w.setframerate(RATE); w.writeframes(raw)
+        w.setnchannels(x.shape[0]); w.setsampwidth(3); w.setframerate(RATE); w.writeframes(raw)
 
 
 def read(path):
@@ -110,20 +115,43 @@ def align(y, x):
     return int(np.argmax(np.abs(c[: len(m)]))) - int(s0 * RATE)
 
 
-def impulse(y):
+def battery_rev():
+    x = np.zeros(int(REV_LENGTH * RATE))
+    s0, sl, f0, f1, _ = SWEEP
+    sw, _, _ = sweep(int(sl * RATE), f0, f1)
+    fade = int(0.01 * RATE)
+    sw[:fade] *= np.linspace(0, 1, fade); sw[-fade:] *= np.linspace(1, 0, fade)
+    x[int(s0 * RATE):int(s0 * RATE) + len(sw)] = sw * 10 ** (REV_LEVEL / 20)
+    return x
+
+
+def impulse(y, lev=None, tail=6.0):
     """Impulse response by deconvolving the sweep (Farina's inverse filter)."""
-    s0, sl, f0, f1, lev = SWEEP
+    s0, sl, f0, f1, lev0 = SWEEP
+    lev = lev0 if lev is None else lev
     n = int(sl * RATE)
     sw, k, T = sweep(n, f0, f1)
     t = np.arange(n) / RATE
     inv = sw[::-1] * np.exp(-t[::-1] * 0 - (T - t[::-1]) / T * k)  # -6 dB/oct to flatten the sweep's pink spectrum
-    seg = y[:, int(s0 * RATE): int((s0 + sl + 6.0) * RATE)]
+    seg = y[:, int(s0 * RATE): int((s0 + sl + tail) * RATE)]
     N = 1 << int(np.ceil(np.log2(seg.shape[1] + n)))
     ir = np.fft.irfft(np.fft.rfft(seg, N) * np.fft.rfft(inv, N), N)
     ref = np.fft.irfft(np.fft.rfft(sw * 10 ** (lev / 20), N) * np.fft.rfft(inv, N), N)
     peak = np.argmax(np.abs(ref))
     scale = 1.0 / np.abs(ref[peak])
-    return ir[:, peak: peak + int(6.0 * RATE)] * scale
+    return ir[:, peak: peak + int(tail * RATE)] * scale
+
+
+def divide(y, x, n):
+    """Impulse response by spectral division of the whole recording by the whole file (exact for a linear effect), kept to the
+    sweep's band, 20 Hz - 20 kHz, with a soft edge: outside it the file has no energy to divide by."""
+    N = 1 << int(np.ceil(np.log2(len(x) + n)))
+    X = np.fft.rfft(x, N)
+    f = np.fft.rfftfreq(N, 1 / RATE)
+    s0, sl, f0, f1, _ = SWEEP
+    w = np.clip(np.minimum(np.log2(f / f0 + 1e-12), np.log2(f1 / np.maximum(f, 1e-12))) / 0.25 + 0.5, 0, 1)  # quarter-octave edges
+    H = np.fft.rfft(y, N) * np.conj(X) / (np.abs(X) ** 2 + 1e-6 * np.max(np.abs(X)) ** 2) * w
+    return np.fft.irfft(H, N)[:, :n]
 
 
 def response(ir):
@@ -290,9 +318,24 @@ def main():
     sub = p.add_subparsers(dest="cmd", required=True)
     m = sub.add_parser("make"); m.add_argument("out")
     q = sub.add_parser("measure"); q.add_argument("wav"); q.add_argument("--json")
+    m = sub.add_parser("make-rev"); m.add_argument("out")
+    i = sub.add_parser("ir"); i.add_argument("wav"); i.add_argument("out"); i.add_argument("--seconds", type=float, default=8.0)
+    i.add_argument("--align", action="store_true", help="find the start by the sweep (a reverb's onset, so its predelay is lost)")
     a = p.parse_args()
     if a.cmd == "make":
         write(a.out, battery()); print(a.out, f"{LENGTH} s, {RATE} Hz, 24-bit mono")
+    elif a.cmd == "make-rev":
+        write(a.out, battery_rev()); print(a.out, f"{REV_LENGTH} s, {RATE} Hz, 24-bit mono")
+    elif a.cmd == "ir":
+        y = read(a.wav)
+        x = battery_rev()
+        lag = align(y, x) if a.align else 0
+        y = y[:, lag:] if lag > 0 else np.pad(y, ((0, 0), (-lag, 0)))
+        tail = min(a.seconds, REV_LENGTH - SWEEP[0] - SWEEP[1])
+        y = np.pad(y, ((0, 0), (0, max(0, len(x) - y.shape[1]))))[:, :len(x)]
+        ir = divide(y, x, int(tail * RATE))
+        write(a.out, ir)
+        print(a.out, f"lag {lag / RATE * 1000:.2f} ms, {ir.shape[0]} channels, {tail} s, peak {db(np.abs(ir).max()):.1f} dB, rt60 {rt60(ir)}")
     else:
         r = measure(a.wav)
         s = json.dumps(r, indent=1, ensure_ascii=False)
