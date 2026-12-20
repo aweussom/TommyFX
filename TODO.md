@@ -21,7 +21,15 @@ Plan:
    plug-in reads them from a folder, as TommyRompler reads its libraries. Without them the section passes the signal through.
 4. Name the presets for the sound, never with the keyboard's effect names, since TommyFX is public. jjazzlab maps the style's
    insertion type (MSB/LSB) to a preset by name, as it does today.
-5. Chorus, delay and wah are not NAM's job, because their time modulation is not learnt. Use the sections TommyFX has, plus a wah to
+5. A fingerprint of every keyboard effect, as well as the models (the user, 2026-12-20: "just in case, og for å sammenligne våre med
+   deres"). `tools/fx_fingerprint.py make` writes a 62 s test file. soundfreeze plays it through each effect at its defaults, and
+   `measure` reads the response, reverb time, echo taps, chorus delay, depth and rate, tremolo, and the drive curve. The same test
+   file through a TommyFX preset (the "[.file]" test) gives our side.
+   - Checked on effects with known values: a chorus of 7 ms ± 1 ms at 0.8 Hz reads 6.95 ms ± 1.0 at 0.8 Hz, and a 300 ms echo at
+     -6 dB reads 300 ms at -6.1 dB.
+   - Our Juno I and II read 0.51 and 0.86 Hz, against the real ones' 0.5 and 0.83 Hz.
+   - The wet level of a moving delay reads low, so use it only to compare.
+6. Chorus, delay and wah are not NAM's job, because their time modulation is not learnt. Use the sections TommyFX has, plus a wah to
    write.
 
 ## For sampled Yamaha voices (2026-12-18; not urgent)
