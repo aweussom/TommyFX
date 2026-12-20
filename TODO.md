@@ -18,6 +18,8 @@ Plan:
 2. **Done 2026-12-20:** a Neural Amp Modeler player as a new section here (Amp, first in the chain; amp_on/model/input/output).
    Still open: models trained from soundfreeze's takes, a model at a rate it was not trained for (it plays as it is now, so 44.1 kHz
    hosts are a little off), stereo amp types (two models?), and the level a model expects (NAM's input calibration).
+   `tools/train_amp.py` trains every take with latency 0 (soundfreeze aligns them) and keeps `amps.tsv` numbers stable; tried on a
+   synthetic pair (2 epochs, ESR 0.024). The takes go through the mic input's low cut (-1.5 dB at 50-100 Hz), which the models keep.
    Was: a Neural Amp Modeler player as a new section here. Use NeuralAmpModelerCore (MIT, with Eigen MPL-2.0), which a closed program can
    take too. Train one model per type with the NAM trainer (MIT) on the RTX 3060.
 3. The models are derived from the keyboard's sound, so they are private, like the samples. They are never in the repo or a release. The
