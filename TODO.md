@@ -42,8 +42,11 @@ Plan:
 A command-line renderer: load any VST3, optionally set parameters or a preset, play a wav through it offline, write the result. Then the
 same tools as for the keyboard: `fx_fingerprint.py ir` for cabinet and speaker emulations (linear, so an exact IR), `input.wav` pairs and
 `train_amp.py` for amps and pedals, `measure` for reverb, chorus, delay and compressors. First test: a cabinet IR from Guitar Rig.
-soundfreeze may already have such a renderer (for drums): ask before writing one. Models and IRs of commercial products stay private,
-like the keyboard's.
+Models and IRs of commercial products stay private, like the keyboard's.
+Asked soundfreeze (2026-12-20): the style engine's VstHost renders MIDI through an instrument offline (`render`, with `--state`, `--set`,
+`edit --save`) and already runs effects as inserts with their latency compensated, but takes no WAV in. Missing: a `process <plugin>
+<in.wav> <out.wav>` command, about an hour. That repository is not ours: its owner agrees or does it (soundfreeze offered, next week). Before
+trusting it, render an impulse through Guitar Rig and ToneX: does their reported latency put it at sample 0 offline?
 
 ## For sampled Yamaha voices (2026-12-18; not urgent)
 
