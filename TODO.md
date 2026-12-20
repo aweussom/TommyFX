@@ -37,6 +37,14 @@ Plan:
 6. Chorus, delay and wah are not NAM's job, because their time modulation is not learnt. Use the sections TommyFX has, plus a wah to
    write.
 
+## Next week: fingerprint and model plug-ins (the user, 2026-12-20)
+
+A command-line renderer: load any VST3, optionally set parameters or a preset, play a wav through it offline, write the result. Then the
+same tools as for the keyboard: `fx_fingerprint.py ir` for cabinet and speaker emulations (linear, so an exact IR), `input.wav` pairs and
+`train_amp.py` for amps and pedals, `measure` for reverb, chorus, delay and compressors. First test: a cabinet IR from Guitar Rig.
+soundfreeze may already have such a renderer (for drums): ask before writing one. Models and IRs of commercial products stay private,
+like the keyboard's.
+
 ## For sampled Yamaha voices (2026-12-18; not urgent)
 
 - A guitar amp and speaker-cabinet emulation, "eventually" (the user). Electric guitars will be sampled both dry and through the keyboard's
