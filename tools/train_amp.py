@@ -5,7 +5,7 @@
 
 The takes folder holds the standard NAM input.wav (v3.0.0) and one
 <msb>-<lsb>-<name>-output.wav per effect, already aligned to sample 0 of input.wav,
-so every model is trained with latency 0. thru-output*.wav (the dry chain) is skipped.
+so every model is trained with latency 0 (--latency auto lets the trainer find it from the markers). thru-output*.wav (the dry chain) is skipped.
 
 Each model is written to <amps>/<msb>-<lsb>-<name>.nam (default amps folder:
 %APPDATA%/TommyFX/Amps, the one TommyFX reads). amps.tsv there keeps its numbers: a
@@ -52,6 +52,8 @@ def main():
     ap.add_argument("--amps", type=Path, default=Path(os.environ.get("APPDATA", ".")) / "TommyFX" / "Amps")
     ap.add_argument("--epochs", type=int, default=100)
     ap.add_argument("--only", default="", help="train only takes whose name contains this")
+    ap.add_argument("--latency", default="0", help="samples, or auto: the trainer finds it from input.wav's markers")
+    ap.add_argument("--force", action="store_true", help="train again even if the .nam exists (new takes)")
     ap.add_argument("--ignore-checks", action="store_true", help="train even if the trainer's data checks fail")
     args = ap.parse_args()
 
@@ -65,7 +67,7 @@ def main():
     rows = read_tsv(table)
     log = args.amps / "train-log.tsv"
     if not log.exists():
-        log.write_text("file\tesr\tseconds\tepochs\n", encoding="utf-8")
+        log.write_text("file\tesr\tseconds\tepochs\tlatency\n", encoding="utf-8")
 
     takes = []
     for wav in sorted(args.takes.glob("*-output.wav")):
@@ -78,10 +80,11 @@ def main():
     for wav, msb, lsb, name in takes:
         base = f"{msb}-{lsb}-{name}"
         file = base + ".nam"
-        if not (args.amps / file).exists():
+        if args.force or not (args.amps / file).exists():
             print(f"== {base}: training {args.epochs} epochs", flush=True)
             t = time.time()
-            out = train(str(source), str(wav), str(args.amps / "runs" / base), epochs=args.epochs, latency=0,
+            out = train(str(source), str(wav), str(args.amps / "runs" / base), epochs=args.epochs,
+                        latency=None if args.latency == "auto" else int(args.latency),
                         silent=True, modelname=base, ignore_checks=args.ignore_checks)
             if out is None or out.model is None:
                 print(f"   {base}: training failed (data checks?), skipped", flush=True)
@@ -92,7 +95,7 @@ def main():
             seconds = round(time.time() - t)
             print(f"   {base}: ESR {esr:.4f} in {seconds} s", flush=True)
             with log.open("a", encoding="utf-8") as f:
-                f.write(f"{file}\t{esr:.5f}\t{seconds}\t{args.epochs}\n")
+                f.write(f"{file}\t{esr:.5f}\t{seconds}\t{args.epochs}\t{out.metadata.data.latency.calibration.recommended if args.latency == 'auto' else args.latency}\n")
         if file not in rows:
             number = max([n for n, _ in rows.values()] + [0]) + 1
             rows[file] = (number, f"{name.replace('-', ' ')} ({msb}/{lsb})")
