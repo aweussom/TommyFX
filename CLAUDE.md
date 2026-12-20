@@ -25,10 +25,10 @@
 - `docs/TommyFX-parameters.tsv` is shipped in the bundle (`Contents/Resources`): JJazzLab builds its own rack from it, stores the ids and
   addresses the host by display name. A test checks it is the plug-in's own; after a change, write it again with `Tests.exe "[.params]"`.
   Its 7th column is the longest tail a section can give, for its on-switch; its 8th says `meter` for a value the plug-in sets and the host
-  only shows. The host's 38th parameter, Bypass, is JUCE's and not in it.
+  only shows. The host's 42nd parameter, Bypass, is JUCE's and not in it.
 - The panel is a tall, narrow strip (the user, 2026-12-18): tabs standing down the left, their names on their side, two columns of
   controls, the output below.
-- Parameter ids name their section before the first underscore (`eq_`, `comp_`, `mod_`, `delay_`, `verb_`, `limit_`) and the section's switch is
+- Parameter ids name their section before the first underscore (`eq_`, `comp_`, `mod_`, `delay_`, `verb_`, `limit_`, `amp_`) and the section's switch is
   `<section>_on`: JJazzLab folds a section that is off by these two rules (2026-12-18). A new parameter keeps them.
 - Nothing old may come back: what a section, a hall or a line held before is never heard again when it is taken up (the user heard "a
   slightly dull piano note", 2026-12-18). Two tests: "Nothing old comes back" (the cases found) and its random sequences, which
