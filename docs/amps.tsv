@@ -1,92 +1,92 @@
 # number	name	file (written by train_amp.py; numbers never change)
-1	JazzComboBasic (100/32)	100-32-JazzComboBasic.nam
-2	BritishLeadDrive (102/33)	102-33-BritishLeadDrive.nam
-3	TweedGuyClean (103/35)	103-35-TweedGuyClean.nam
-4	BoutiqueDCClean (104/32)	104-32-BoutiqueDCClean.nam
-5	BoutiqueDCDirty (104/33)	104-33-BoutiqueDCDirty.nam
-6	YAmpLiveClean (105/32)	105-32-YAmpLiveClean.nam
-7	StereoAmpSimClean (75/27)	75-27-StereoAmpSimClean.nam
-8	MultiFXDistortionSolo NoWahPhaserDelay (95/32)	95-32-MultiFXDistortionSolo-NoWahPhaserDelay.nam
-9	MultiFXDistortionSolo (95/32)	95-32-MultiFXDistortionSolo.nam
-10	JazzComboBasic Distortion 3 (100/32)	100-32-JazzComboBasic-Distortion-3.nam
-11	JazzComboBasic Distortion 8 (100/32)	100-32-JazzComboBasic-Distortion-8.nam
-12	USHighGainDirty (101/32)	101-32-USHighGainDirty.nam
-13	USHighGainRiff (101/33)	101-33-USHighGainRiff.nam
-14	USHighGainBurn (101/34)	101-34-USHighGainBurn.nam
-15	USHighGainSolo (101/35)	101-35-USHighGainSolo.nam
-16	BritishLeadDirty (102/32)	102-32-BritishLeadDirty.nam
-17	BritishLeadDrive Preamp 16 (102/33)	102-33-BritishLeadDrive-Preamp-16.nam
-18	BritishLeadDrive Preamp 24 (102/33)	102-33-BritishLeadDrive-Preamp-24.nam
-19	BritishLeadGainer (102/34)	102-34-BritishLeadGainer.nam
-20	BritishLeadHard (102/35)	102-35-BritishLeadHard.nam
-21	TweedGuyWarmBass (103/32)	103-32-TweedGuyWarmBass.nam
-22	TweedGuyLiveBass (103/33)	103-33-TweedGuyLiveBass.nam
-23	TweedGuyRockBass (103/34)	103-34-TweedGuyRockBass.nam
-24	TweedGuyClean Volume 25 (103/35)	103-35-TweedGuyClean-Volume-25.nam
-25	TweedGuyClean Volume 38 (103/35)	103-35-TweedGuyClean-Volume-38.nam
-26	TweedGuyVintage (103/36)	103-36-TweedGuyVintage.nam
-27	TweedGuyCombo (103/37)	103-37-TweedGuyCombo.nam
-28	TweedGuyHeavy (103/38)	103-38-TweedGuyHeavy.nam
-29	BoutiqueDCClean Ch1Volume 20 (104/32)	104-32-BoutiqueDCClean-Ch1Volume-20.nam
-30	BoutiqueDCClean Ch1Volume 32 (104/32)	104-32-BoutiqueDCClean-Ch1Volume-32.nam
-31	BoutiqueDCDirty Ch2Volume 19 (104/33)	104-33-BoutiqueDCDirty-Ch2Volume-19.nam
-32	BoutiqueDCDirty Ch2Volume 32 (104/33)	104-33-BoutiqueDCDirty-Ch2Volume-32.nam
-33	BoutiqueDCBlues Ch2Volume 36 (104/34)	104-34-BoutiqueDCBlues-Ch2Volume-36.nam
-34	BoutiqueDCBlues Ch2Volume 57 (104/34)	104-34-BoutiqueDCBlues-Ch2Volume-57.nam
-35	BoutiqueDCBlues (104/34)	104-34-BoutiqueDCBlues.nam
-36	BoutiqueDCClassic (104/35)	104-35-BoutiqueDCClassic.nam
-37	Y AmpLiveClean Preamp 33 (105/32)	105-32-Y-AmpLiveClean-Preamp-33.nam
-38	Y AmpLiveClean Preamp 47 (105/32)	105-32-Y-AmpLiveClean-Preamp-47.nam
-39	Y AmpLiveClean (105/32)	105-32-Y-AmpLiveClean.nam
-40	Y AmpBritishCrunch (105/33)	105-33-Y-AmpBritishCrunch.nam
-41	Y AmpSweetDistortion (105/34)	105-34-Y-AmpSweetDistortion.nam
-42	Y AmpModernLead (105/35)	105-35-Y-AmpModernLead.nam
-43	DistompMildDrive (106/32)	106-32-DistompMildDrive.nam
-44	DistompDistortion (106/33)	106-33-DistompDistortion.nam
-45	DistompMetal (106/35)	106-35-DistompMetal.nam
-46	80sSmallBoxWarm (107/32)	107-32-80sSmallBoxWarm.nam
-47	80sSmallBoxFullDist (107/33)	107-33-80sSmallBoxFullDist.nam
-48	Comp+Distortion1 (73/16)	73-16-Comp+Distortion1.nam
-49	StereoDistortionHard (75/18)	75-18-StereoDistortionHard.nam
-50	StereoAmpSimBlues (75/28)	75-28-StereoAmpSimBlues.nam
-51	StereoAmpSimSolid (75/29)	75-29-StereoAmpSimSolid.nam
-52	StereoAmpSimCrunch (75/30)	75-30-StereoAmpSimCrunch.nam
-53	MultiFXDistortionSolo DistDrive 38 (95/32)	95-32-MultiFXDistortionSolo-DistDrive-38.nam
-54	SmallStereoDistortion (96/32)	96-32-SmallStereoDistortion.nam
-55	SmallStereoOverdrive (96/33)	96-33-SmallStereoOverdrive.nam
-56	SmallStereoVintageAmp DistDrive 15 (96/34)	96-34-SmallStereoVintageAmp-DistDrive-15.nam
-57	SmallStereoVintageAmp DistDrive 53 (96/34)	96-34-SmallStereoVintageAmp-DistDrive-53.nam
-58	SmallStereoVintageAmp (96/34)	96-34-SmallStereoVintageAmp.nam
-59	BritishComboClassic Brilliant 49 (97/32)	97-32-BritishComboClassic-Brilliant-49.nam
-60	BritishComboClassic Brilliant 70 (97/32)	97-32-BritishComboClassic-Brilliant-70.nam
-61	BritishComboClassic (97/32)	97-32-BritishComboClassic.nam
-62	BritishComboCustom (97/34)	97-34-BritishComboCustom.nam
-63	BritishComboHeavy (97/35)	97-35-BritishComboHeavy.nam
-64	VDistortionTwin Overdrive 4 (98/16)	98-16-VDistortionTwin-Overdrive-4.nam
-65	VDistortionTwin Overdrive 8 (98/16)	98-16-VDistortionTwin-Overdrive-8.nam
-66	VDistortionTwin (98/16)	98-16-VDistortionTwin.nam
-67	VDistortionClean1 Overdrive 11 (98/17)	98-17-VDistortionClean1-Overdrive-11.nam
-68	VDistortionClean1 Overdrive 38 (98/17)	98-17-VDistortionClean1-Overdrive-38.nam
-69	VDistortionClean1 (98/17)	98-17-VDistortionClean1.nam
-70	VDistortionCrunch (98/18)	98-18-VDistortionCrunch.nam
-71	VDistortionEdgy (98/19)	98-19-VDistortionEdgy.nam
-72	VDistortionClassicSoft (98/20)	98-20-VDistortionClassicSoft.nam
-73	VDistortionBlues (98/21)	98-21-VDistortionBlues.nam
-74	VDistortionWarm (98/22)	98-22-VDistortionWarm.nam
-75	VDistortionClassicHard (98/23)	98-23-VDistortionClassicHard.nam
-76	VDistortionMetal (98/24)	98-24-VDistortionMetal.nam
-77	VDistortionClean2 (98/26)	98-26-VDistortionClean2.nam
-78	VDistortionJazzClean (98/27)	98-27-VDistortionJazzClean.nam
-79	BritishLegendHeavy1 (98/33)	98-33-BritishLegendHeavy1.nam
-80	BritishLegendClean (98/35)	98-35-BritishLegendClean.nam
-81	BritishLegendDirtyClean (98/36)	98-36-BritishLegendDirtyClean.nam
-82	USComboTwin (99/32)	99-32-USComboTwin.nam
-83	USComboRichClean Volume 24 (99/33)	99-33-USComboRichClean-Volume-24.nam
-84	USComboRichClean Volume 33 (99/33)	99-33-USComboRichClean-Volume-33.nam
-85	USComboRichClean (99/33)	99-33-USComboRichClean.nam
-86	USComboThinClean Volume 24 (99/34)	99-34-USComboThinClean-Volume-24.nam
-87	USComboThinClean Volume 30 (99/34)	99-34-USComboThinClean-Volume-30.nam
-88	USComboThinClean (99/34)	99-34-USComboThinClean.nam
-89	USComboCrunch Volume 22 (99/35)	99-35-USComboCrunch-Volume-22.nam
-90	USComboCrunch Volume 36 (99/35)	99-35-USComboCrunch-Volume-36.nam
-91	USComboCrunch (99/35)	99-35-USComboCrunch.nam
+1	Jazz Combo Basic	01-jazz-combo-basic.nam
+2	British Lead Drive	02-british-lead-drive.nam
+3	Tweed Clean	03-tweed-clean.nam
+4	Boutique Clean	04-boutique-clean.nam
+5	Boutique Dirty	05-boutique-dirty.nam
+6	Live Amp Clean (first take)	06-live-amp-clean-first-take.nam
+7	Amp Sim Clean	07-amp-sim-clean.nam
+8	Solo Distortion	08-solo-distortion.nam
+9	Solo Distortion with effects	09-solo-distortion-with-effects.nam
+10	Jazz Combo Basic, drive 3	10-jazz-combo-basic-drive-3.nam
+11	Jazz Combo Basic, drive 8	11-jazz-combo-basic-drive-8.nam
+12	US High Gain Dirty	12-us-high-gain-dirty.nam
+13	US High Gain Riff	13-us-high-gain-riff.nam
+14	US High Gain Burn	14-us-high-gain-burn.nam
+15	US High Gain Solo	15-us-high-gain-solo.nam
+16	British Lead Dirty	16-british-lead-dirty.nam
+17	British Lead Drive, drive 16	17-british-lead-drive-drive-16.nam
+18	British Lead Drive, drive 24	18-british-lead-drive-drive-24.nam
+19	British Lead Gainer	19-british-lead-gainer.nam
+20	British Lead Hard	20-british-lead-hard.nam
+21	Tweed Warm Bass	21-tweed-warm-bass.nam
+22	Tweed Live Bass	22-tweed-live-bass.nam
+23	Tweed Rock Bass	23-tweed-rock-bass.nam
+24	Tweed Clean, drive 25	24-tweed-clean-drive-25.nam
+25	Tweed Clean, drive 38	25-tweed-clean-drive-38.nam
+26	Tweed Vintage	26-tweed-vintage.nam
+27	Tweed Combo	27-tweed-combo.nam
+28	Tweed Heavy	28-tweed-heavy.nam
+29	Boutique Clean, drive 20	29-boutique-clean-drive-20.nam
+30	Boutique Clean, drive 32	30-boutique-clean-drive-32.nam
+31	Boutique Dirty, drive 19	31-boutique-dirty-drive-19.nam
+32	Boutique Dirty, drive 32	32-boutique-dirty-drive-32.nam
+33	Boutique Blues, drive 36	33-boutique-blues-drive-36.nam
+34	Boutique Blues, drive 57	34-boutique-blues-drive-57.nam
+35	Boutique Blues	35-boutique-blues.nam
+36	Boutique Classic	36-boutique-classic.nam
+37	Live Amp Clean, drive 33	37-live-amp-clean-drive-33.nam
+38	Live Amp Clean, drive 47	38-live-amp-clean-drive-47.nam
+39	Live Amp Clean	39-live-amp-clean.nam
+40	Live Amp British Crunch	40-live-amp-british-crunch.nam
+41	Live Amp Sweet Distortion	41-live-amp-sweet-distortion.nam
+42	Live Amp Modern Lead	42-live-amp-modern-lead.nam
+43	Pedal Mild Drive	43-pedal-mild-drive.nam
+44	Pedal Distortion	44-pedal-distortion.nam
+45	Pedal Metal	45-pedal-metal.nam
+46	80s Box Warm	46-80s-box-warm.nam
+47	80s Box Full Dist	47-80s-box-full-dist.nam
+48	Comp Distortion 1	48-comp-distortion-1.nam
+49	Distortion Hard	49-distortion-hard.nam
+50	Amp Sim Blues	50-amp-sim-blues.nam
+51	Amp Sim Solid	51-amp-sim-solid.nam
+52	Amp Sim Crunch	52-amp-sim-crunch.nam
+53	Solo Distortion, drive 38	53-solo-distortion-drive-38.nam
+54	Small Amp Distortion	54-small-amp-distortion.nam
+55	Small Amp Overdrive	55-small-amp-overdrive.nam
+56	Small Amp Vintage Amp, drive 15	56-small-amp-vintage-amp-drive-15.nam
+57	Small Amp Vintage Amp, drive 53	57-small-amp-vintage-amp-drive-53.nam
+58	Small Amp Vintage Amp	58-small-amp-vintage-amp.nam
+59	British Combo Classic, drive 49	59-british-combo-classic-drive-49.nam
+60	British Combo Classic, drive 70	60-british-combo-classic-drive-70.nam
+61	British Combo Classic	61-british-combo-classic.nam
+62	British Combo Custom	62-british-combo-custom.nam
+63	British Combo Heavy	63-british-combo-heavy.nam
+64	Distortion Dual, drive 4	64-distortion-dual-drive-4.nam
+65	Distortion Dual, drive 8	65-distortion-dual-drive-8.nam
+66	Distortion Dual	66-distortion-dual.nam
+67	Distortion Clean 1, drive 11	67-distortion-clean-1-drive-11.nam
+68	Distortion Clean 1, drive 38	68-distortion-clean-1-drive-38.nam
+69	Distortion Clean 1	69-distortion-clean-1.nam
+70	Distortion Crunch	70-distortion-crunch.nam
+71	Distortion Edgy	71-distortion-edgy.nam
+72	Distortion Classic Soft	72-distortion-classic-soft.nam
+73	Distortion Blues	73-distortion-blues.nam
+74	Distortion Warm	74-distortion-warm.nam
+75	Distortion Classic Hard	75-distortion-classic-hard.nam
+76	Distortion Metal	76-distortion-metal.nam
+77	Distortion Clean 2	77-distortion-clean-2.nam
+78	Distortion Jazz Clean	78-distortion-jazz-clean.nam
+79	British Stack Heavy 1	79-british-stack-heavy-1.nam
+80	British Stack Clean	80-british-stack-clean.nam
+81	British Stack Dirty Clean	81-british-stack-dirty-clean.nam
+82	US Combo Dual	82-us-combo-dual.nam
+83	US Combo Rich Clean, drive 24	83-us-combo-rich-clean-drive-24.nam
+84	US Combo Rich Clean, drive 33	84-us-combo-rich-clean-drive-33.nam
+85	US Combo Rich Clean	85-us-combo-rich-clean.nam
+86	US Combo Thin Clean, drive 24	86-us-combo-thin-clean-drive-24.nam
+87	US Combo Thin Clean, drive 30	87-us-combo-thin-clean-drive-30.nam
+88	US Combo Thin Clean	88-us-combo-thin-clean.nam
+89	US Combo Crunch, drive 22	89-us-combo-crunch-drive-22.nam
+90	US Combo Crunch, drive 36	90-us-combo-crunch-drive-36.nam
+91	US Combo Crunch	91-us-combo-crunch.nam
