@@ -38,3 +38,9 @@ owner heard Pop3 and PurestSquish as best, PurestSquish "bittelitt bedre".
 ## TommyLowEnd: the kick alone as the ducker's key (2026-12-21)
 **Verdict: the whole drum track will do.** **Why not split the kick out:** the drums' and the kick's low-end envelopes correlate
 0.996 on Wagon Wheel; the ducking differs 0.1 dB on average. A host routes one track, no note splitting.
+
+## TommyLowEnd: dropping the drums' half EQ now that the bass is ducked (2026-12-21)
+Asked by the owner and both hosts: does TommyLowEnd make the drums' low shelf (55 Hz -6 dB, bell 90 Hz -3 dB Q 0.8) unneeded?
+**Verdict: keep it** (the owner, by ear: "Behold EQ på trommene"). **Why not drop it:** TommyLowEnd acts on the bass only, while
+the kick sounds; the shelf takes the kick's own boom all the time. Level-matched, without it 50-70 Hz rose 2.8 dB (Wagon Wheel) and
+1.8 dB (Black Velvet, KompEaze LE); 100-160 Hz unchanged.
