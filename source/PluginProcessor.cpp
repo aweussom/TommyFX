@@ -87,6 +87,22 @@ juce::AudioProcessorValueTreeState::ParameterLayout layout()
     number (ids::ampInput, "Amp Input", -24, 24, 0, "dB", 1);
     number (ids::ampOutput, "Amp Output", -24, 24, 0, "dB", 1);
     toggle (ids::dry, "Dry", true); // off on an effect bus: only the echoes and the hall come out (KompEaze, 2026-12-21)
+    // the parametric EQ, after the first one: four bands over the whole range, the outer two a shelf or a bell (KompEaze, 2026-12-21)
+    toggle (ids::peqOn, "PEQ", false);
+    choice (ids::peq1Type, "PEQ 1 Type", { "Shelf", "Bell" }, 0);
+    number (ids::peq1Hz, "PEQ 1 Frequency", 20, 20000, 100, "Hz", 0, 1000);
+    number (ids::peq1Db, "PEQ 1 Gain", -18, 18, 0, "dB", 1);
+    number (ids::peq1Q, "PEQ 1 Q", 0.1f, 10, 0.71f, "", 2, 1);
+    number (ids::peq2Hz, "PEQ 2 Frequency", 20, 20000, 400, "Hz", 0, 1000);
+    number (ids::peq2Db, "PEQ 2 Gain", -18, 18, 0, "dB", 1);
+    number (ids::peq2Q, "PEQ 2 Q", 0.1f, 10, 0.7f, "", 2, 1);
+    number (ids::peq3Hz, "PEQ 3 Frequency", 20, 20000, 2500, "Hz", 0, 1000);
+    number (ids::peq3Db, "PEQ 3 Gain", -18, 18, 0, "dB", 1);
+    number (ids::peq3Q, "PEQ 3 Q", 0.1f, 10, 0.7f, "", 2, 1);
+    choice (ids::peq4Type, "PEQ 4 Type", { "Shelf", "Bell" }, 0);
+    number (ids::peq4Hz, "PEQ 4 Frequency", 20, 20000, 8000, "Hz", 0, 1000);
+    number (ids::peq4Db, "PEQ 4 Gain", -18, 18, 0, "dB", 1);
+    number (ids::peq4Q, "PEQ 4 Q", 0.1f, 10, 0.71f, "", 2, 1);
     return l;
 }
 } // namespace
@@ -154,6 +170,7 @@ void PluginProcessor::prepareToPlay (double rate, int block)
             + ", amp_on " + juce::String (get (ids::ampOn)) + ", amp_model " + juce::String (get (ids::ampModel)) + ", folder " + ampFolder().getFullPathName());
     rate_ = rate;
     eq_.prepare (rate);
+    peq_.prepare (rate);
     comp_ = aw::make_ButterComp2();
     comp_->setSampleRate (float (rate));
     mod_.prepare (rate);
@@ -169,7 +186,7 @@ void PluginProcessor::prepareToPlay (double rate, int block)
     latencyOn_ = on (ids::limitOn);
     setLatencySamples (latencyOn_ ? limit_.latency() : 0);
     for (size_t s = 0; s < fade_.size(); ++s)
-        fade_[s] = on (std::array { ids::eqOn, ids::compOn, ids::modOn, ids::delayOn, ids::verbOn, ids::ampOn }[s]) ? 1.0f : 0.0f;
+        fade_[s] = on (std::array { ids::eqOn, ids::compOn, ids::modOn, ids::delayOn, ids::verbOn, ids::ampOn, ids::peqOn }[s]) ? 1.0f : 0.0f;
     loadAmp();
 }
 
@@ -233,6 +250,10 @@ void PluginProcessor::apply (double bpm)
 {
     eq_.set ({ get (ids::eqLowCut), get (ids::eqLowHz), get (ids::eqLowDb), get (ids::eqMidHz), get (ids::eqMidDb), get (ids::eqMidQ), get (ids::eqHighHz),
         get (ids::eqHighDb) });
+    peq_.set ({ fx::ParamEq::Band { get (ids::peq1Type) > 0.5f, get (ids::peq1Hz), get (ids::peq1Db), get (ids::peq1Q) },
+                fx::ParamEq::Band { true, get (ids::peq2Hz), get (ids::peq2Db), get (ids::peq2Q) },
+                fx::ParamEq::Band { true, get (ids::peq3Hz), get (ids::peq3Db), get (ids::peq3Q) },
+                fx::ParamEq::Band { get (ids::peq4Type) > 0.5f, get (ids::peq4Hz), get (ids::peq4Db), get (ids::peq4Q) } });
     comp_->setParameter (0, 0.01f * get (ids::compAmount));
     comp_->setParameter (1, 0.5f); // its output: as it is
     comp_->setParameter (2, 0.01f * get (ids::compMix));
@@ -285,7 +306,7 @@ void PluginProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
         latencyOn_ = limiting;
         triggerAsyncUpdate();
     }
-    const std::array<bool, 6> now { on (ids::eqOn), on (ids::compOn), on (ids::modOn), on (ids::delayOn), on (ids::verbOn), on (ids::ampOn) };
+    const std::array<bool, 7> now { on (ids::eqOn), on (ids::compOn), on (ids::modOn), on (ids::delayOn), on (ids::verbOn), on (ids::ampOn), on (ids::peqOn) };
     const float step = float (1 / (kFadeSeconds * rate_));
     for (int at = 0; at < n; at += kChunk)
     {
@@ -293,7 +314,7 @@ void PluginProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
         float* l = buffer.getWritePointer (0, at);
         float* r = buffer.getWritePointer (1, at);
         const bool dryNow = on (ids::dry);
-        for (const size_t s : { size_t (5), size_t (0), size_t (1), size_t (2), size_t (3), size_t (4) }) // the amp first, as a guitar's would be
+        for (const size_t s : { size_t (5), size_t (0), size_t (6), size_t (1), size_t (2), size_t (3), size_t (4) }) // the amp first, as a guitar's would be; the PEQ after the EQ
         {
             if (s == 3 && (dryFade_ < 1 || !dryNow)) // the sound as it goes into the delay and the reverb: what Dry off takes away again
             {
@@ -307,6 +328,7 @@ void PluginProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
                 switch (s)
                 {
                     case 0: eq_.clear(); break;
+                    case 6: peq_.clear(); break;
                     case 2: mod_.clear(); break;
                     case 3: delay_.clear(); break;
                     case 5: amp_.clear(); break;
@@ -394,6 +416,7 @@ void PluginProcessor::run (int section, float* l, float* r, int n)
     switch (section)
     {
         case 0: eq_.process (l, r, n); break;
+        case 6: peq_.process (l, r, n); break;
         case 1:
         {
             float* io[2] { l, r };

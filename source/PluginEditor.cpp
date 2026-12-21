@@ -13,20 +13,24 @@ struct Place
 // controls to the right in two columns; the output below
 constexpr int kMargin = 12, kPresetY = 42, kTop = 78, kTabWidth = 40, kCell = 96, kRow = 104, kColumns = 2, kRows = 5, kTitle = 26;
 constexpr int kContentX = kMargin + kTabWidth + 6, kHeight = kTitle + kRows * kRow, kOutputY = kTop + kHeight + 8, kOutputHeight = kTitle + kRow;
-constexpr int kTabHeight = (kOutputY + kOutputHeight - kTop + 4) / 6; // the tabs run the whole height, so their names fit
+constexpr int kTabCount = 8, kTabHeight = (kOutputY + kOutputHeight - kTop + 4) / kTabCount; // the tabs run the whole height, so their names fit
 struct SectionPlace
 {
-    const char *title, *on, *help;
+    const char *title, *on, *help, *tab = nullptr; // tab: a shorter name on the tab, where eight have to fit
 };
 constexpr SectionPlace kSections[] {
-    { "EQUALIZER", ids::eqOn, "Low cut, low shelf, a bell and a high shelf. A band at 0 dB does nothing." },
-    { "COMPRESSOR", ids::compOn, "Airwindows ButterComp2: evens out the level, gently." },
-    { "MODULATION", ids::modOn, "Chorus, flanger, phaser, tremolo, auto-pan, a wah that opens with the level, or a famous chorus: Juno, Dimension, Ensemble." },
+    { "EQUALIZER", ids::eqOn, "Low cut, low shelf, a bell and a high shelf. A band at 0 dB does nothing.", "EQ" },
+    { "COMPRESSOR", ids::compOn, "Airwindows ButterComp2: evens out the level, gently.", "COMP" },
+    { "MODULATION", ids::modOn, "Chorus, flanger, phaser, tremolo, auto-pan, a wah that opens with the level, or a famous chorus: Juno, Dimension, Ensemble.", "MOD" },
     { "DELAY", ids::delayOn, "Echoes in time with the song. Each repeat is darker than the last." },
     { "REVERB", ids::verbOn, "Halls, a room and three plates by Airwindows. The low cut keeps the bass drum out." },
     { "AMP", ids::ampOn, "A guitar amp, pedal or cabinet: a Neural Amp Modeler model of your own, from %APPDATA%\\TommyFX\\Amps. It plays first, before "
                           "the equalizer. Without a model the sound goes through." },
+    { "PEQ 1-2", ids::peqOn, "The parametric equalizer, bands 1 and 2 (both tabs switch it): over the whole range, 20 Hz to 20 kHz. Band 1 is a low shelf or a bell. "
+                             "It plays after the first equalizer. A band at 0 dB does nothing." },
+    { "PEQ 3-4", ids::peqOn, "The parametric equalizer, bands 3 and 4 (both tabs switch it). Band 4 is a high shelf or a bell." },
 };
+static_assert (std::size (kSections) == kTabCount);
 constexpr Place kPlaces[] {
     { ids::eqLowCut, "Low Cut", "Takes away what is below. 20 Hz is off.", 0, 0, 0 },
     { ids::eqLowHz, "Low Freq", "Where the low shelf starts.", 0, 0, 1 },
@@ -60,6 +64,20 @@ constexpr Place kPlaces[] {
     { ids::ampModel, "Model", "Which of your amp models: the names in amps.tsv in %APPDATA%\\TommyFX\\Amps.", 5, 3, 0, true },
     { ids::ampInput, "Input", "How hard the amp is driven: more is dirtier.", 5, 3, 2 },
     { ids::ampOutput, "Output", "The amp's level out.", 5, 3, 3 },
+    { ids::peq1Type, "1 Type", "Band 1: a low shelf (all below the frequency) or a bell (around it).", 6, 0, 0, true },
+    { ids::peq1Q, "1 Q", "Band 1's width: higher is narrower. For a shelf, how steep: 0.71 is the usual.", 6, 0, 1 },
+    { ids::peq1Hz, "1 Freq", "Band 1's frequency.", 6, 0, 2 },
+    { ids::peq1Db, "1 Gain", "Raises or lowers band 1.", 6, 0, 3 },
+    { ids::peq2Hz, "2 Freq", "Band 2's frequency: the middle of its bell.", 6, 0, 4 },
+    { ids::peq2Db, "2 Gain", "Raises or lowers band 2.", 6, 0, 5 },
+    { ids::peq2Q, "2 Q", "Band 2's width: higher is narrower.", 6, 0, 6 },
+    { ids::peq3Hz, "3 Freq", "Band 3's frequency: the middle of its bell.", 7, 0, 0 },
+    { ids::peq3Db, "3 Gain", "Raises or lowers band 3.", 7, 0, 1 },
+    { ids::peq3Q, "3 Q", "Band 3's width: higher is narrower.", 7, 0, 2 },
+    { ids::peq4Type, "4 Type", "Band 4: a high shelf (all above the frequency) or a bell (around it).", 7, 0, 4, true },
+    { ids::peq4Q, "4 Q", "Band 4's width: higher is narrower. For a shelf, how steep: 0.71 is the usual.", 7, 0, 5 },
+    { ids::peq4Hz, "4 Freq", "Band 4's frequency.", 7, 0, 6 },
+    { ids::peq4Db, "4 Gain", "Raises or lowers band 4.", 7, 0, 7 },
 };
 } // namespace
 
@@ -70,7 +88,7 @@ PluginEditor::PluginEditor (PluginProcessor& p) : AudioProcessorEditor (p), proc
     {
         const auto& s = kSections[i];
         auto& section = *sections_.emplace_back (std::make_unique<Section>());
-        section.title = s.title;
+        section.title = s.tab != nullptr ? s.tab : s.title;
         section.area = { kMargin, kTop + int (i) * kTabHeight, kTabWidth, kTabHeight - 4 };
         section.tab.onClick = [this, i] { open (int (i)); };
         section.tab.setTooltip (s.help);
@@ -300,7 +318,7 @@ void PluginEditor::resized()
             c->list->setBounds (c->area.getX() + 6, c->area.getY() + 26, c->area.getWidth() - 12, 28);
     }
     limiter_.setBounds (kContentX + kCell + 6, kOutputY + 2, kCell - 12, 22);
-    dry_.setBounds (kContentX + 52, kOutputY + 2, kCell - 54, 22);
+    dry_.setBounds (kContentX + 6, kOutputY + 2, kCell - 12, 22);
     meterTip_.setBounds (meterArea().expanded (3, 0));
     for (auto& c : cells_)
         if (c->list != nullptr && delayNote_ == c->list.get())
@@ -343,8 +361,7 @@ void PluginEditor::paint (juce::Graphics& g)
         g.drawText (s.title, juce::Rectangle<float> (room.getHeight(), room.getWidth()).withCentre (room.getCentre()), juce::Justification::centred);
     }
     box ({ kContentX, kTop, kColumns * kCell, kHeight }, kSections[size_t (processor_.page)].title);
-    box ({ kContentX, kOutputY, kColumns * kCell, kOutputHeight }, ""); // its name over the left column, the limiter's switch over the right
-    g.drawText ("OUTPUT", kContentX + 6, kOutputY, 48, 26, juce::Justification::centredLeft); // the Dry switch beside it
+    box ({ kContentX, kOutputY, kColumns * kCell, kOutputHeight }, ""); // the Dry switch over the left column, the limiter's over the right
     {
         const auto m = meterArea().toFloat(); // the limiter's reduction, down from the top; full at 12 dB
         g.setColour (module);

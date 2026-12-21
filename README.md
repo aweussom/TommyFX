@@ -34,6 +34,8 @@ The table of its parameters is in the plug-in (`Contents/Resources/TommyFX-param
   the track itself, not on a send.
 - **The reverb's low cut** starts at 200 Hz, so a bass drum stays out of the hall.
 - The seven halls are evened out to about the same loudness at the same Level (within 1.5 dB at 40 % length).
+- **The parametric EQ** (tabs PEQ 1-2 and PEQ 3-4, one switch, off by default): four bands, each with frequency (20 Hz to 20 kHz), gain
+  (±18 dB) and Q; bands 1 and 4 a shelf or a bell. It plays after the first EQ, for what that one cannot reach (a bass's 120-150 Hz).
 - **Dry** (beside Output, on by default): off on an effect bus that tracks send to, so only the delay's echoes and the reverb's hall
   come out, not the sound itself a second time. With delay and reverb both off, nothing comes out.
 - **The limiter** looks 1.5 ms ahead, so it brings the level down before a peak instead of on it, and lets it back up over 0.1 s.

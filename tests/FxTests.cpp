@@ -1294,3 +1294,44 @@ TEST_CASE ("Dry off leaves only the delay's echoes and the reverb's hall; with b
     CHECK (silence < 1e-6f); // nothing on: a bus returns nothing
     CHECK (diff < 1e-5f); // after the click, Dry off is the same as on: only the sound itself was taken away
 }
+
+TEST_CASE ("The parametric EQ: a bell at 130 Hz raises 130 Hz by its gain and leaves 1 kHz; a low shelf raises 40 Hz; off it does nothing", "[peq]")
+{
+    auto level = [] (std::function<void (PluginProcessor&)> setUp, double hz)
+    {
+        PluginProcessor p;
+        setUp (p);
+        p.prepareToPlay (48000, 512);
+        juce::AudioBuffer<float> b (2, 512);
+        juce::MidiBuffer midi;
+        double phase = 0, peak = 0;
+        for (int block = 0; block < 60; ++block)
+        {
+            for (int i = 0; i < 512; ++i, phase += 2 * M_PI * hz / 48000)
+                b.setSample (0, i, float (0.1 * std::sin (phase))), b.setSample (1, i, float (0.1 * std::sin (phase)));
+            p.processBlock (b, midi);
+            if (block >= 40)
+                for (int i = 0; i < 512; ++i)
+                    peak = std::max (peak, double (std::abs (b.getSample (0, i))));
+        }
+        return 20 * std::log10 (peak / 0.1);
+    };
+    auto bell = [] (PluginProcessor& p) {
+        set (p, ids::peqOn, 1);
+        set (p, ids::peq2Hz, 130);
+        set (p, ids::peq2Db, 6);
+        set (p, ids::peq2Q, 1);
+    };
+    CHECK (std::abs (level (bell, 130) - 6) < 0.1);
+    CHECK (std::abs (level (bell, 1000)) < 0.3);
+    auto shelf = [] (PluginProcessor& p) {
+        set (p, ids::peqOn, 1);
+        set (p, ids::peq1Hz, 120);
+        set (p, ids::peq1Db, 8);
+    };
+    CHECK (std::abs (level (shelf, 30) - 8) < 0.3);
+    CHECK (std::abs (level (shelf, 3000)) < 0.1);
+    auto off = [] (PluginProcessor& p) { set (p, ids::peq2Db, 12); }; // a band set, the section off: nothing
+    CHECK (std::abs (level (off, 1000)) < 0.01);
+    CHECK (std::abs (level (off, 400)) < 0.01);
+}

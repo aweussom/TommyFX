@@ -41,3 +41,18 @@ amp_model	Amp Model	0	999	0
 amp_input	Amp Input	-24	24	0	dB		
 amp_output	Amp Output	-24	24	0	dB		
 dry	Dry	0	1	1	off | on		
+peq_on	PEQ	0	1	0	off | on		
+peq_1_type	PEQ 1 Type	0	1	0	Shelf | Bell		
+peq_1_hz	PEQ 1 Frequency	20	20000	100	Hz		
+peq_1_db	PEQ 1 Gain	-18	18	0	dB		
+peq_1_q	PEQ 1 Q	0.1	10	0.71			
+peq_2_hz	PEQ 2 Frequency	20	20000	400	Hz		
+peq_2_db	PEQ 2 Gain	-18	18	0	dB		
+peq_2_q	PEQ 2 Q	0.1	10	0.7			
+peq_3_hz	PEQ 3 Frequency	20	20000	2500	Hz		
+peq_3_db	PEQ 3 Gain	-18	18	0	dB		
+peq_3_q	PEQ 3 Q	0.1	10	0.7			
+peq_4_type	PEQ 4 Type	0	1	0	Shelf | Bell		
+peq_4_hz	PEQ 4 Frequency	20	20000	8000	Hz		
+peq_4_db	PEQ 4 Gain	-18	18	0	dB		
+peq_4_q	PEQ 4 Q	0.1	10	0.71			

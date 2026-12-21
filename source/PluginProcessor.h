@@ -8,6 +8,7 @@
 #include "Amp.h"
 #include "Delay.h"
 #include "Eq.h"
+#include "ParamEq.h"
 #include "Limiter.h"
 #include "Modulation.h"
 #include "Presets.h"
@@ -27,10 +28,14 @@ inline constexpr const char *eqOn = "eq_on", *eqLowCut = "eq_low_cut", *eqLowHz 
                             *verbOn = "verb_on", *verbType = "verb_type", *verbLength = "verb_length", *verbPreDelay = "verb_pre_delay", *verbTone = "verb_tone",
                             *verbLowCut = "verb_low_cut", *verbMix = "verb_mix",
                             *output = "output", *verbPlate = "verb_plate", *limitOn = "limit_on", *limitCeiling = "limit_ceiling",
-                            *ampOn = "amp_on", *ampModel = "amp_model", *ampInput = "amp_input", *ampOutput = "amp_output", *dry = "dry";
+                            *ampOn = "amp_on", *ampModel = "amp_model", *ampInput = "amp_input", *ampOutput = "amp_output", *dry = "dry",
+                            *peqOn = "peq_on", *peq1Type = "peq_1_type", *peq1Hz = "peq_1_hz", *peq1Db = "peq_1_db", *peq1Q = "peq_1_q",
+                            *peq2Hz = "peq_2_hz", *peq2Db = "peq_2_db", *peq2Q = "peq_2_q", *peq3Hz = "peq_3_hz", *peq3Db = "peq_3_db", *peq3Q = "peq_3_q",
+                            *peq4Type = "peq_4_type", *peq4Hz = "peq_4_hz", *peq4Db = "peq_4_db", *peq4Q = "peq_4_q";
 inline constexpr std::array all { eqOn, eqLowCut, eqLowHz, eqLowDb, eqMidHz, eqMidDb, eqMidQ, eqHighHz, eqHighDb, compOn, compAmount, compMix, modOn, modType,
     modRate, modDepth, modFeedback, modMix, delayOn, delayNote, delayMs, delayFeedback, delayTone, delayPingPong, delayMix, verbOn, verbType, verbLength,
-    verbPreDelay, verbTone, verbLowCut, verbMix, output, verbPlate, limitOn, limitCeiling, ampOn, ampModel, ampInput, ampOutput, dry };
+    verbPreDelay, verbTone, verbLowCut, verbMix, output, verbPlate, limitOn, limitCeiling, ampOn, ampModel, ampInput, ampOutput, dry,
+    peqOn, peq1Type, peq1Hz, peq1Db, peq1Q, peq2Hz, peq2Db, peq2Q, peq3Hz, peq3Db, peq3Q, peq4Type, peq4Hz, peq4Db, peq4Q };
 /** Not a control and not in `all`: a meter the plug-in sets as it plays (the limiter's gain reduction, dB), read-only for the host,
     never saved in a project or a preset. Its place is after limit_ceiling, before the host's Bypass. */
 inline constexpr const char* limitReduction = "limit_reduction";
@@ -145,6 +150,7 @@ private:
 
     std::array<std::atomic<float>*, ids::all.size()> raw_ {};
     fx::Eq eq_;
+    fx::ParamEq peq_;
     std::unique_ptr<AudioEffect> comp_;
     fx::Modulation mod_;
     fx::Delay delay_;
@@ -172,7 +178,7 @@ private:
     std::atomic<bool> ampStop_ { false };
     void run (int section, float* l, float* r, int n);
     void limit (float* l, float* r, int n); // last, after the output
-    std::array<float, 6> fade_ {}; // eq, comp, mod, delay, reverb, amp: 0 off, 1 on, between while switching. The amp plays first
+    std::array<float, 7> fade_ {}; // eq, comp, mod, delay, reverb, amp, parametric eq: 0 off, 1 on, between while switching. The amp plays first
     bool bypassed_ = false;        // the host bypassed it since the last processBlock
     std::array<float, kChunk> wetL_ {}, wetR_ {}, dryL_ {}, dryR_ {};
     double rate_ = 48000;
