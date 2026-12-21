@@ -1,0 +1,92 @@
+# number	name	file (written by train_amp.py; numbers never change)
+1	JazzComboBasic (100/32)	100-32-JazzComboBasic.nam
+2	BritishLeadDrive (102/33)	102-33-BritishLeadDrive.nam
+3	TweedGuyClean (103/35)	103-35-TweedGuyClean.nam
+4	BoutiqueDCClean (104/32)	104-32-BoutiqueDCClean.nam
+5	BoutiqueDCDirty (104/33)	104-33-BoutiqueDCDirty.nam
+6	YAmpLiveClean (105/32)	105-32-YAmpLiveClean.nam
+7	StereoAmpSimClean (75/27)	75-27-StereoAmpSimClean.nam
+8	MultiFXDistortionSolo NoWahPhaserDelay (95/32)	95-32-MultiFXDistortionSolo-NoWahPhaserDelay.nam
+9	MultiFXDistortionSolo (95/32)	95-32-MultiFXDistortionSolo.nam
+10	JazzComboBasic Distortion 3 (100/32)	100-32-JazzComboBasic-Distortion-3.nam
+11	JazzComboBasic Distortion 8 (100/32)	100-32-JazzComboBasic-Distortion-8.nam
+12	USHighGainDirty (101/32)	101-32-USHighGainDirty.nam
+13	USHighGainRiff (101/33)	101-33-USHighGainRiff.nam
+14	USHighGainBurn (101/34)	101-34-USHighGainBurn.nam
+15	USHighGainSolo (101/35)	101-35-USHighGainSolo.nam
+16	BritishLeadDirty (102/32)	102-32-BritishLeadDirty.nam
+17	BritishLeadDrive Preamp 16 (102/33)	102-33-BritishLeadDrive-Preamp-16.nam
+18	BritishLeadDrive Preamp 24 (102/33)	102-33-BritishLeadDrive-Preamp-24.nam
+19	BritishLeadGainer (102/34)	102-34-BritishLeadGainer.nam
+20	BritishLeadHard (102/35)	102-35-BritishLeadHard.nam
+21	TweedGuyWarmBass (103/32)	103-32-TweedGuyWarmBass.nam
+22	TweedGuyLiveBass (103/33)	103-33-TweedGuyLiveBass.nam
+23	TweedGuyRockBass (103/34)	103-34-TweedGuyRockBass.nam
+24	TweedGuyClean Volume 25 (103/35)	103-35-TweedGuyClean-Volume-25.nam
+25	TweedGuyClean Volume 38 (103/35)	103-35-TweedGuyClean-Volume-38.nam
+26	TweedGuyVintage (103/36)	103-36-TweedGuyVintage.nam
+27	TweedGuyCombo (103/37)	103-37-TweedGuyCombo.nam
+28	TweedGuyHeavy (103/38)	103-38-TweedGuyHeavy.nam
+29	BoutiqueDCClean Ch1Volume 20 (104/32)	104-32-BoutiqueDCClean-Ch1Volume-20.nam
+30	BoutiqueDCClean Ch1Volume 32 (104/32)	104-32-BoutiqueDCClean-Ch1Volume-32.nam
+31	BoutiqueDCDirty Ch2Volume 19 (104/33)	104-33-BoutiqueDCDirty-Ch2Volume-19.nam
+32	BoutiqueDCDirty Ch2Volume 32 (104/33)	104-33-BoutiqueDCDirty-Ch2Volume-32.nam
+33	BoutiqueDCBlues Ch2Volume 36 (104/34)	104-34-BoutiqueDCBlues-Ch2Volume-36.nam
+34	BoutiqueDCBlues Ch2Volume 57 (104/34)	104-34-BoutiqueDCBlues-Ch2Volume-57.nam
+35	BoutiqueDCBlues (104/34)	104-34-BoutiqueDCBlues.nam
+36	BoutiqueDCClassic (104/35)	104-35-BoutiqueDCClassic.nam
+37	Y AmpLiveClean Preamp 33 (105/32)	105-32-Y-AmpLiveClean-Preamp-33.nam
+38	Y AmpLiveClean Preamp 47 (105/32)	105-32-Y-AmpLiveClean-Preamp-47.nam
+39	Y AmpLiveClean (105/32)	105-32-Y-AmpLiveClean.nam
+40	Y AmpBritishCrunch (105/33)	105-33-Y-AmpBritishCrunch.nam
+41	Y AmpSweetDistortion (105/34)	105-34-Y-AmpSweetDistortion.nam
+42	Y AmpModernLead (105/35)	105-35-Y-AmpModernLead.nam
+43	DistompMildDrive (106/32)	106-32-DistompMildDrive.nam
+44	DistompDistortion (106/33)	106-33-DistompDistortion.nam
+45	DistompMetal (106/35)	106-35-DistompMetal.nam
+46	80sSmallBoxWarm (107/32)	107-32-80sSmallBoxWarm.nam
+47	80sSmallBoxFullDist (107/33)	107-33-80sSmallBoxFullDist.nam
+48	Comp+Distortion1 (73/16)	73-16-Comp+Distortion1.nam
+49	StereoDistortionHard (75/18)	75-18-StereoDistortionHard.nam
+50	StereoAmpSimBlues (75/28)	75-28-StereoAmpSimBlues.nam
+51	StereoAmpSimSolid (75/29)	75-29-StereoAmpSimSolid.nam
+52	StereoAmpSimCrunch (75/30)	75-30-StereoAmpSimCrunch.nam
+53	MultiFXDistortionSolo DistDrive 38 (95/32)	95-32-MultiFXDistortionSolo-DistDrive-38.nam
+54	SmallStereoDistortion (96/32)	96-32-SmallStereoDistortion.nam
+55	SmallStereoOverdrive (96/33)	96-33-SmallStereoOverdrive.nam
+56	SmallStereoVintageAmp DistDrive 15 (96/34)	96-34-SmallStereoVintageAmp-DistDrive-15.nam
+57	SmallStereoVintageAmp DistDrive 53 (96/34)	96-34-SmallStereoVintageAmp-DistDrive-53.nam
+58	SmallStereoVintageAmp (96/34)	96-34-SmallStereoVintageAmp.nam
+59	BritishComboClassic Brilliant 49 (97/32)	97-32-BritishComboClassic-Brilliant-49.nam
+60	BritishComboClassic Brilliant 70 (97/32)	97-32-BritishComboClassic-Brilliant-70.nam
+61	BritishComboClassic (97/32)	97-32-BritishComboClassic.nam
+62	BritishComboCustom (97/34)	97-34-BritishComboCustom.nam
+63	BritishComboHeavy (97/35)	97-35-BritishComboHeavy.nam
+64	VDistortionTwin Overdrive 4 (98/16)	98-16-VDistortionTwin-Overdrive-4.nam
+65	VDistortionTwin Overdrive 8 (98/16)	98-16-VDistortionTwin-Overdrive-8.nam
+66	VDistortionTwin (98/16)	98-16-VDistortionTwin.nam
+67	VDistortionClean1 Overdrive 11 (98/17)	98-17-VDistortionClean1-Overdrive-11.nam
+68	VDistortionClean1 Overdrive 38 (98/17)	98-17-VDistortionClean1-Overdrive-38.nam
+69	VDistortionClean1 (98/17)	98-17-VDistortionClean1.nam
+70	VDistortionCrunch (98/18)	98-18-VDistortionCrunch.nam
+71	VDistortionEdgy (98/19)	98-19-VDistortionEdgy.nam
+72	VDistortionClassicSoft (98/20)	98-20-VDistortionClassicSoft.nam
+73	VDistortionBlues (98/21)	98-21-VDistortionBlues.nam
+74	VDistortionWarm (98/22)	98-22-VDistortionWarm.nam
+75	VDistortionClassicHard (98/23)	98-23-VDistortionClassicHard.nam
+76	VDistortionMetal (98/24)	98-24-VDistortionMetal.nam
+77	VDistortionClean2 (98/26)	98-26-VDistortionClean2.nam
+78	VDistortionJazzClean (98/27)	98-27-VDistortionJazzClean.nam
+79	BritishLegendHeavy1 (98/33)	98-33-BritishLegendHeavy1.nam
+80	BritishLegendClean (98/35)	98-35-BritishLegendClean.nam
+81	BritishLegendDirtyClean (98/36)	98-36-BritishLegendDirtyClean.nam
+82	USComboTwin (99/32)	99-32-USComboTwin.nam
+83	USComboRichClean Volume 24 (99/33)	99-33-USComboRichClean-Volume-24.nam
+84	USComboRichClean Volume 33 (99/33)	99-33-USComboRichClean-Volume-33.nam
+85	USComboRichClean (99/33)	99-33-USComboRichClean.nam
+86	USComboThinClean Volume 24 (99/34)	99-34-USComboThinClean-Volume-24.nam
+87	USComboThinClean Volume 30 (99/34)	99-34-USComboThinClean-Volume-30.nam
+88	USComboThinClean (99/34)	99-34-USComboThinClean.nam
+89	USComboCrunch Volume 22 (99/35)	99-35-USComboCrunch-Volume-22.nam
+90	USComboCrunch Volume 36 (99/35)	99-35-USComboCrunch-Volume-36.nam
+91	USComboCrunch (99/35)	99-35-USComboCrunch.nam

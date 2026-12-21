@@ -46,6 +46,11 @@ The table of its parameters is in the plug-in (`Contents/Resources/TommyFX-param
   ([how](https://neural-amp-modeler.readthedocs.io)). It is mono: the two sides are mixed and come out of the model on both. Without a
   model the sound goes through. A standard NAM model takes about 11 % of one core; lighter ones less.
 
+  `docs/amps.tsv` is the list for our own models (not included: they are trained from a keyboard we may not share), and
+  `docs/amp-map.tsv` says which model stands for which of an arranger keyboard's insertion effect types (MSB/LSB), with a model for
+  some types' drive settings. A host can read it from the Amps folder to put the amp on a part whose style asks for that effect;
+  its first nine columns keep their order.
+
 Load, everything on: 1.4 to 1.9 % of one core (Ryzen 9 5950X, 48 kHz, blocks of 256, 2026-12-18).
 
 ## Installing
