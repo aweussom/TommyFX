@@ -45,7 +45,7 @@ Out run (PluginProcessor& p, double rate, double seconds, Source source, int blo
     o.load = juce::Time::highResolutionTicksToSeconds (juce::Time::getHighResolutionTicks() - t0) / (n / rate);
     return o;
 }
-/** Chooses one of fx::Reverb's seven, by type and plate. */
+/** Chooses one of fx::Reverb's eight, by type and plate. */
 void hall (PluginProcessor& p, int t)
 {
     for (int type = 0; type < int (std::size (kReverbTypes)); ++type)
@@ -143,7 +143,7 @@ TEST_CASE ("Every effect, every type, at every sample rate: finite, and not much
         int count;
     };
     for (const auto& c : { Case { ids::eqOn, nullptr, 1 }, Case { ids::compOn, nullptr, 1 }, Case { ids::modOn, ids::modType, 11 }, Case { ids::delayOn, ids::delayNote, 11 },
-             Case { ids::verbOn, ids::verbType, 7 } })
+             Case { ids::verbOn, ids::verbType, int (std::size (kReverbTypes)) } })
         for (int k = 0; k < c.count; ++k)
             for (const double rate : { 44100.0, 48000.0, 96000.0, 192000.0 })
             {
@@ -231,7 +231,7 @@ TEST_CASE ("Each hall rings, longer with more length, and its level is that of t
 {
     const double rate = 48000;
     std::vector<double> levels;
-    for (int type = 0; type < 7; ++type)
+    for (int type = 0; type < fx::Reverb::kTypes; ++type)
     {
         double before = 0;
         for (const float length : { 20.0f, 40.0f, 60.0f })
@@ -612,7 +612,7 @@ TEST_CASE ("Nothing old comes back, whatever is switched in whatever order: rand
         const auto pick = [&] (int n) { return int (rnd() % unsigned (n)); };
         PluginProcessor p;
         bool verbOn = pick (3) != 0, delayOn = pick (2) != 0, modOn = pick (2) != 0;
-        int verbType = pick (7), modType = pick (11);
+        int verbType = pick (int (std::size (kReverbTypes))), modType = pick (11);
         set (p, ids::verbOn, verbOn ? 1.0f : 0.0f);
         set (p, ids::verbType, float (verbType));
         set (p, ids::verbLength, 100);
@@ -867,7 +867,7 @@ TEST_CASE ("Load, the limiter alone", "[.cpu]")
 }
 TEST_CASE ("Load, everything on", "[.cpu]")
 {
-    for (int type = 0; type < 7; ++type)
+    for (int type = 0; type < fx::Reverb::kTypes; ++type)
     {
         PluginProcessor p;
         for (const auto* id : { ids::eqOn, ids::compOn, ids::modOn, ids::delayOn, ids::verbOn, ids::limitOn })
@@ -931,7 +931,7 @@ TEST_CASE ("A file through the effects", "[.file]")
 TEST_CASE ("The tail the host is told covers every hall at its longest, and nothing on is no tail", "[.slow]")
 {
     const double rate = 48000;
-    for (int type = 0; type < 7; ++type)
+    for (int type = 0; type < fx::Reverb::kTypes; ++type)
         for (const float length : { 100.0f })
         {
             PluginProcessor p;

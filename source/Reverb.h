@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Reverb.h - seven Airwindows halls, plates and rooms, two of each, all made at the start so a change of type allocates nothing.
+// Reverb.h - eight Airwindows halls, plates, rooms and a space, two of each, all made at the start so a change of type allocates nothing.
 // Two, because a hall switched away or off rings on unheard until it is empty: one taken up again is the other, so the one fading out
 // keeps its tail. If that other still rings too (switched off, on and away again within the tail), an empty one is copied over it: one
 // untouched hall of each type is kept for that (the user heard the old tail come back as "a slightly dull piano note", 2026-12-18, and
@@ -22,9 +22,10 @@ class Reverb
 {
 public:
     // saved in projects: new ones at the end
-    enum Type { Cathedral, GuitarHall, Verbity, Plate140, Plate240, PlateA, WoodRoom };
+    enum Type { Cathedral, GuitarHall, Verbity, Plate140, Plate240, PlateA, WoodRoom, Space };
+    static constexpr int kTypes = 8;
     static constexpr const char* kNames[] { "Cathedral (kCathedral5)", "Guitar Hall (kGuitarHall2)", "Verbity (Verbity2)", "Plate 140 (kPlate140)",
-        "Plate 240 (kPlate240)", "Plate A (kPlateA)", "Wood Room (kWoodRoom)" };
+        "Plate 240 (kPlate240)", "Plate A (kPlateA)", "Wood Room (kWoodRoom)", "Space (Galactic3)" };
     static constexpr double kLongestPreDelay = 0.25;
     /** Seconds it may still sound after the input stops, at most: for a host that cuts at the end. */
     static double tailOf (int type) { return kTable[size_t (std::clamp (type, 0, int (kTable.size()) - 1))].tail + kLongestPreDelay; }
@@ -39,7 +40,7 @@ public:
     {
         for (int slot = 0; slot < kSlots; ++slot)
             verbs_[size_t (slot)] = remake (slot / 2);
-        for (int type = 0; type < 7; ++type)
+        for (int type = 0; type < kTypes; ++type)
             empty_[size_t (type)] = remake (type);
     }
 
@@ -52,7 +53,7 @@ public:
             verbs_[size_t (slot)] = remake (slot / 2); // empty: no tail from before
             verbs_[size_t (slot)]->setSampleRate (float (rate));
         }
-        for (int type = 0; type < 7; ++type)
+        for (int type = 0; type < kTypes; ++type)
         {
             empty_[size_t (type)] = remake (type);
             empty_[size_t (type)]->setSampleRate (float (rate));
@@ -110,6 +111,7 @@ public:
                 copy (type, *verbs_[size_t (slot)], *empty_[size_t (type)]);
                 apply (slot, s_.length);
             }
+            inFade_ = active_ >= 0 ? 0.0f : 1.0f; // from another type: its input comes in; switched on (empty filters, idle): at once
             active_ = slot;
             draining_[size_t (slot)] = false;
         }
@@ -173,13 +175,26 @@ public:
 
 private:
     static constexpr double kFade = 0.05; // seconds from one type to the next
-    static constexpr int kSlots = 14;     // two of each type
+    static constexpr int kSlots = 2 * kTypes; // two of each type
 
     /** One hall (a slot: its type * 2 + which of the two) over in_, into out, at its level. */
     void hall (int slot, std::array<std::vector<float>, 2>& out, int n)
     {
         std::copy (in_[0].begin(), in_[0].begin() + n, out[0].begin());
         std::copy (in_[1].begin(), in_[1].begin() + n, out[1].begin());
+        // a hall just taken up hears its input come in over kFade, squared: what the low cut does with a sound that stops just then (a
+        // step, ringing a millisecond) went into it at full level and rang on in the new type, -47 dB rms (tests: random sequences, 2026-12-21)
+        if (slot == active_ && inFade_ < 1)
+        {
+            const float step = float (1 / (kFade * rate_));
+            for (int i = 0; i < n; ++i)
+            {
+                const float g = inFade_ * inFade_;
+                out[0][size_t (i)] *= g;
+                out[1][size_t (i)] *= g;
+                inFade_ = std::min (1.0f, inFade_ + step);
+            }
+        }
         float* io[2] { out[0].data(), out[1].data() };
         verbs_[size_t (slot)]->processReplacing (io, io, n);
         const float gain = float (kTable[size_t (slot / 2)].gain);
@@ -214,9 +229,10 @@ private:
         double gain;                  // evens out the loudness of the seven at 40 % length, measured (tests: "Each hall rings ...")
         double longest;               // the most of its length: Verbity2 above 0.75 rings on for ever (above -80 dBFS after 90 s)
         double tail;                  // seconds above -80 dBFS after a loud sound at its longest, measured (tests: "probe: tails")
+        bool inverted = false;        // its length parameter shortens: Galactic3's Replace
     };
     // the settings chosen for the listening page (common/build/fx-proto/verbs.json), all wet
-    static constexpr std::array<Table, 7> kTable { {
+    static constexpr std::array<Table, kTypes> kTable { {
         { 6, 0, { 0.2f, 0.5f, 0.24f, 0.5f, 0.5f, 1.0f }, 2.92, 1, 24 },  // kCathedral5: Regen, Derez, Filter, EarlyRF, Position, Dry/Wet
         { 6, 0, { 0.4f, 0.5f, 0.5f, 0.5f, 0.5f, 1.0f }, 1.66, 1, 13 },   // kGuitarHall2: the same
         { 4, 1, { 0.5f, 0.4f, 0.5f, 1.0f, 0, 0 }, 0.266, 0.72, 21 }, // Verbity2: RmSize, Sustain, Mulch, Wetness
@@ -224,6 +240,8 @@ private:
         { 5, 1, { 1.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0 }, 1.29, 1, 5 },      // kPlate240: the same
         { 5, 1, { 1.0f, 0.6f, 1.0f, 0.0f, 1.0f, 0 }, 0.45, 1, 5 },       // kPlateA: InputPad, Damping, Low Cut, Predelay (ours instead), Wetness
         { 6, 0, { 0.4f, 0.5f, 0.25f, 0.5f, 0.75f, 1.0f }, 1.12, 1, 10 }, // kWoodRoom: as kCathedral5
+        // Galactic3: Replace (1 - length; at 0 it lets nothing in, silent: length stops at 0.8), Brightness, Detune (0.05: more drifts the pitch, "wobbly" on a pad), Derez, Bigness, Dry/Wet
+        { 6, 0, { 0.6f, 0.5f, 0.05f, 1.0f, 1.0f, 1.0f }, 2.2, 0.8, 52, true },
     } };
 
     /** The type's settings into one slot. */
@@ -232,7 +250,7 @@ private:
         const auto& t = kTable[size_t (slot / 2)];
         auto& v = *verbs_[size_t (slot)];
         for (int i = 0; i < t.count; ++i)
-            v.setParameter (i, i == t.length ? float (std::clamp (length, 0.0, t.longest)) : t.fixed[size_t (i)]);
+            v.setParameter (i, i == t.length ? float (t.inverted ? 1 - std::clamp (length, 0.0, t.longest) : std::clamp (length, 0.0, t.longest)) : t.fixed[size_t (i)]);
     }
     /** An empty hall of the type over one that rings: allocates nothing. */
     static void copy (int t, AudioEffect& to, const AudioEffect& from)
@@ -245,6 +263,7 @@ private:
             case Plate140: return aw::copy_kPlate140 (to, from);
             case Plate240: return aw::copy_kPlate240 (to, from);
             case PlateA: return aw::copy_kPlateA (to, from);
+            case Space: return aw::copy_Galactic3 (to, from);
             default: return aw::copy_kWoodRoom (to, from);
         }
     }
@@ -258,6 +277,7 @@ private:
             case Plate140: return aw::make_kPlate140();
             case Plate240: return aw::make_kPlate240();
             case PlateA: return aw::make_kPlateA();
+            case Space: return aw::make_Galactic3();
             default: return aw::make_kWoodRoom();
         }
     }
@@ -266,11 +286,11 @@ private:
     double rate_ = 48000;
     int size_ = 1, at_ = 0;
     std::array<std::unique_ptr<AudioEffect>, kSlots> verbs_;
-    std::array<std::unique_ptr<AudioEffect>, 7> empty_; // one of each type, never run: copied over a slot to empty it
-    std::array<int, 7> use_ {}; // which of a type's two is taken up next
+    std::array<std::unique_ptr<AudioEffect>, kTypes> empty_; // one of each type, never run: copied over a slot to empty it
+    std::array<int, kTypes> use_ {}; // which of a type's two is taken up next
     std::array<std::vector<float>, 2> line_, in_, wet_, old_, idle_;
     int active_ = -1, previous_ = -1; // the slot heard, and the one it takes over from
-    float xf_ = 1;
+    float xf_ = 1, inFade_ = 1; // the cross-fade from the last type, and the new hall's input coming in
     std::array<bool, kSlots> draining_ {};
     std::array<int, kSlots> quiet_ {};
     bool cleared_ = true;

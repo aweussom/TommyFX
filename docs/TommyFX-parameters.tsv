@@ -25,7 +25,7 @@ delay_tone	Delay Tone	1000	16000	5000	Hz
 delay_ping_pong	Delay Ping-Pong	0	1	1	off | on		
 delay_mix	Delay Level	0	100	30	%		
 verb_on	Reverb	0	1	0	off | on	24.25	
-verb_type	Reverb Type	0	4	0	Cathedral | Guitar Hall | Verbity | Wood Room | Plate		
+verb_type	Reverb Type	0	5	0	Cathedral | Guitar Hall | Verbity | Wood Room | Plate | Space		
 verb_length	Reverb Length	0	100	40	%		
 verb_pre_delay	Reverb Pre-Delay	0	250	0	ms		
 verb_tone	Reverb Tone	2000	20000	12000	Hz		

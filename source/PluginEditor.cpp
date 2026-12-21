@@ -296,7 +296,7 @@ void PluginEditor::showTime()
     }
     if (verbType_ != nullptr && verbPlate_ != nullptr) // the plate list counts only for Plate
     {
-        const bool plate = verbType_->getSelectedItemIndex() == int (std::size (kReverbTypes)) - 1;
+        const bool plate = verbType_->getSelectedItemIndex() == kPlateType;
         verbPlate_->setEnabled (plate);
         verbPlate_->setAlpha (plate ? 1.0f : 0.35f);
     }

@@ -15,7 +15,7 @@ The reverbs and the compressor are Airwindows' (MIT), built in, so there is noth
 | Compressor | Airwindows ButterComp2: amount, and mix for parallel compression |
 | Modulation | chorus, flanger, phaser, tremolo, auto-pan, a wah that opens with the level; and the famous choruses: Juno I, II and I+II, Dimension (Depth picks its button 1-4), Ensemble, which move as the hardware did (Rate and Feedback do nothing for them) |
 | Delay | a note value at the song's tempo (from the host; 120 bpm without one) or milliseconds; each repeat darker; ping-pong |
-| Reverb | Cathedral, Guitar Hall, Verbity, Wood Room or Plate, and for Plate: short (Plate A), soft and dark (240) or big (140); length, pre-delay, tone, low cut, level |
+| Reverb | Cathedral, Guitar Hall, Verbity, Wood Room, Plate or Space, and for Plate: short (Plate A), soft and dark (240) or big (140); length, pre-delay, tone, low cut, level. Space is a huge ambient reverb (Galactic3), 9 to 50 s, for a pad layer under a pad |
 | Limiter | last of all, under the output: no sample goes above the ceiling (-12 to 0 dB, -1 to begin with). For a master or a hot track |
 | Amp | first of all: a guitar amp, pedal or cabinet as a [Neural Amp Modeler](https://github.com/sdatkinson/neural-amp-modeler) model of your own (below); input and output level |
 

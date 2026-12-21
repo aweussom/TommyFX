@@ -42,14 +42,15 @@ inline constexpr const char* limitReduction = "limit_reduction";
 } // namespace ids
 
 /** The reverb types on the panel, and the three plates behind "Plate". Saved in projects: new ones at the end. */
-inline constexpr const char* kReverbTypes[] { "Cathedral", "Guitar Hall", "Verbity", "Wood Room", "Plate" };
+inline constexpr const char* kReverbTypes[] { "Cathedral", "Guitar Hall", "Verbity", "Wood Room", "Plate", "Space" };
+inline constexpr int kPlateType = 4; // the type whose plate list counts
 inline constexpr const char* kPlates[] { "Short (A)", "Soft (240)", "Big (140)" };
-/** Which of fx::Reverb's seven a type and a plate mean. */
+/** Which of fx::Reverb's eight a type and a plate mean. */
 inline int hallOf (int type, int plate)
 {
     constexpr int halls[] { fx::Reverb::Cathedral, fx::Reverb::GuitarHall, fx::Reverb::Verbity, fx::Reverb::WoodRoom };
     constexpr int plates[] { fx::Reverb::PlateA, fx::Reverb::Plate240, fx::Reverb::Plate140 };
-    return type < 4 ? halls[std::clamp (type, 0, 3)] : plates[std::clamp (plate, 0, 2)];
+    return type < kPlateType ? halls[std::max (type, 0)] : type == kPlateType ? plates[std::clamp (plate, 0, 2)] : fx::Reverb::Space;
 }
 
 /** The note values of the delay; "Free" uses the milliseconds. Saved in projects: new ones at the end. */

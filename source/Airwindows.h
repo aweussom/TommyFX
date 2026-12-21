@@ -7,7 +7,7 @@
 
 #include <memory>
 
-#define TOMMY_AIRWINDOWS(X) X (kCathedral5) X (kGuitarHall2) X (Verbity2) X (kPlate140) X (kPlate240) X (kPlateA) X (kWoodRoom) X (ButterComp2)
+#define TOMMY_AIRWINDOWS(X) X (kCathedral5) X (kGuitarHall2) X (Verbity2) X (kPlate140) X (kPlate240) X (kPlateA) X (kWoodRoom) X (ButterComp2) X (Galactic3)
 
 #define TOMMY_DECLARE(n) AudioEffect* aw_create_##n (audioMasterCallback); void aw_copy_##n (AudioEffect& to, const AudioEffect& from);
 TOMMY_AIRWINDOWS (TOMMY_DECLARE)

@@ -6,7 +6,7 @@ include(../../common/cmake/TommyInstrument.cmake) # JUCE, the compiler's options
 
 # Airwindows (MIT), unchanged but for one line (CREDITS.md). Each defines the same global names, so createEffectInstance gets the plug-in's
 # name in its own files; the classes themselves have different names.
-set(AIRWINDOWS kCathedral5 kGuitarHall2 Verbity2 kPlate140 kPlate240 kPlateA kWoodRoom ButterComp2)
+set(AIRWINDOWS kCathedral5 kGuitarHall2 Verbity2 kPlate140 kPlate240 kPlateA kWoodRoom ButterComp2 Galactic3)
 add_library(airwindows STATIC)
 foreach(n IN LISTS AIRWINDOWS)
   set(files "engine/airwindows/${n}/${n}.cpp" "engine/airwindows/${n}/${n}Proc.cpp")

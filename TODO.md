@@ -1,5 +1,9 @@
 # Open
 
+- **Space** (reverb type 5, Galactic3, 2026-12-21): for the pad layers the hosts add under a pad (a track of its own per character, its
+  TommyFX on Space, Dry off or the layer's own level; `../../sampler/TommyRompler/TODO.md`, "Pad characters"). Chosen by ear: the layer
+  through Galactic3, detune 0.05 (more drifts the pitch: wobbly). Not yet heard through the plug-in itself.
+
 - **TommyLowEnd** (`TommyLowEnd/`, 2026-12-21): the hosts route the drum track to its side input (asked of KompEaze 2026-12-21);
   until then Duck does nothing. Not yet in the installer: TommyFX-Setup.exe holds one bundle (`common/installer/Plugin.iss`).
 

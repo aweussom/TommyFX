@@ -3,7 +3,7 @@
 TommyFX as a whole is under the GNU General Public License, version 3 or later (`LICENSE`). The files keep their own notices.
 
 - **Reverbs and compressor** (`engine/airwindows/`): [Airwindows](https://github.com/airwindows/airwindows) by Chris Johnson, MIT
-  (`engine/airwindows/LICENSE`), commit `6d87013`: kCathedral5, kGuitarHall2, Verbity2, kPlate140, kPlate240, kPlateA, kWoodRoom and ButterComp2,
+  (`engine/airwindows/LICENSE`), commit `6d87013`: kCathedral5, kGuitarHall2, Verbity2, kPlate140, kPlate240, kPlateA, kWoodRoom, ButterComp2 and Galactic3,
   their WinVST sources. Unchanged, except in `ButterComp2Proc.cpp`: its two noise counters are `thread_local`, so two copies of the plug-in on
   two threads do not share them. **TommyLowEnd** (`TommyLowEnd/`) uses PurestSquish from the same commit, unchanged.
 - **Amp**: [NeuralAmpModelerCore](https://github.com/sdatkinson/NeuralAmpModelerCore) by Steven Atkinson, MIT, commit `98e6836`, fetched
