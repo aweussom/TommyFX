@@ -45,3 +45,8 @@
   once and down 20 dB a second, set by the plug-in after each block. VST3 read-only (JUCE's gain-reduction meter category), not
   automatable, not in `ids::all`, so never in a preset; stripped from the saved state; its moving is not a change of the preset (a test).
   The panel draws it as a thin bar beside the ceiling.
+- NAM's model types register themselves in static initializers: the NAM objects go straight into every binary that loads a model
+  (Tests and TommyFX_VST3), never only through a static library, or the linker drops the unreferenced ones. A test passing proves
+  nothing for the plug-in here: check the VST3 itself (`grep -a "SlimmableContainer: 'submodels'"` in the .vst3 finds the
+  container). Every model from the trainer (0.7, SlimmableContainer) failed in the plug-in until 2026-12-21. `TOMMYFX_LOG=1`
+  writes what the amp loads to %TEMP%\TommyFX.log.

@@ -1244,3 +1244,13 @@ TEST_CASE ("Nothing old comes back from the amp: switched off it plays out its m
         worst = std::max (worst, std::abs (a.l[i] - b.l[i]));
     CHECK (worst < 1e-4f);
 }
+
+TEST_CASE ("A model file named by NAM_FILE loads (by hand: Tests \"[.nam-file]\")", "[.nam-file]")
+{
+    const auto path = juce::SystemStats::getEnvironmentVariable ("NAM_FILE", {});
+    REQUIRE (path.isNotEmpty());
+    fx::Amp amp;
+    const bool ok = amp.load (juce::File (path), 48000);
+    INFO (amp.error().toStdString());
+    CHECK (ok);
+}

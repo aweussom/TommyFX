@@ -5,6 +5,20 @@
 
 #include "PluginEditor.h"
 
+
+// TOMMYFX_LOG=1 in the host's environment: what the amp does, line by line, to %TEMP%\TommyFX.log. For finding out what a host
+// gives the plug-in (JJazzLab's, 2026-12-21); a line costs a file write, so the audio thread writes one only when something changes.
+static void ampLog (const juce::String& line)
+{
+    static const bool wanted = juce::SystemStats::getEnvironmentVariable ("TOMMYFX_LOG", {}).isNotEmpty();
+    if (!wanted)
+        return;
+    static juce::CriticalSection lock;
+    const juce::ScopedLock l (lock);
+    juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("TommyFX.log")
+        .appendText (juce::Time::getCurrentTime().toString (false, true, true, true) + " [" + juce::String::toHexString ((juce::pointer_sized_int) juce::Thread::getCurrentThreadId()) + "] " + line + "\n");
+}
+
 namespace
 {
 constexpr double kFadeSeconds = 0.02; // a section switched on or off fades in or out, so it never clicks
@@ -133,8 +147,10 @@ double PluginProcessor::delaySeconds (double bpm) const
     return juce::jmin (fx::Delay::kLongest, kBeats[note] * 60.0 / bpm);
 }
 
-void PluginProcessor::prepareToPlay (double rate, int)
+void PluginProcessor::prepareToPlay (double rate, int block)
 {
+    ampLog ("prepareToPlay " + juce::String (rate) + " Hz, block " + juce::String (block) + ", non-realtime " + juce::String ((int) isNonRealtime())
+            + ", amp_on " + juce::String (get (ids::ampOn)) + ", amp_model " + juce::String (get (ids::ampModel)) + ", folder " + ampFolder().getFullPathName());
     rate_ = rate;
     eq_.prepare (rate);
     comp_ = aw::make_ButterComp2();
@@ -193,7 +209,9 @@ void PluginProcessor::loadAmp()
     ampWanted_ = wanted;
     ampRate_ = rate;
     amp_.collect(); // the one before last, so the audio thread can take this one at once
-    amp_.load (file, rate);
+    const bool loaded = amp_.load (file, rate);
+    ampLog ("loadAmp: model " + juce::String (wanted) + " at " + juce::String (rate) + " Hz -> " + (file == juce::File() ? juce::String ("no file for it in amps.tsv")
+            : file.getFullPathName()) + (loaded ? " loaded" : " FAILED: " + amp_.error()));
 }
 
 double PluginProcessor::getTailLengthSeconds() const
@@ -232,6 +250,16 @@ void PluginProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
     const int n = buffer.getNumSamples();
     if (isNonRealtime() && on (ids::ampOn) && int (std::lround (get (ids::ampModel))) != ampWanted_.load())
         loadAmp(); // offline nothing is heard live: the block waits for its model rather than play without it
+    {
+        static thread_local int seen = -1;
+        const int state = (on (ids::ampOn) ? 1 : 0) + (amp_.ready() ? 2 : 0) + 4 * int (std::lround (get (ids::ampModel)));
+        if (state != seen)
+        {
+            seen = state;
+            ampLog ("processBlock " + juce::String (n) + ": amp_on " + juce::String ((int) on (ids::ampOn)) + ", model " + juce::String (get (ids::ampModel))
+                    + ", a model playing " + juce::String ((int) amp_.ready()) + ", non-realtime " + juce::String ((int) isNonRealtime()));
+        }
+    }
     if (getTotalNumInputChannels() < 2)
         buffer.copyFrom (1, 0, buffer, 0, 0, n);
     double bpm = kDefaultBpm;

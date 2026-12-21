@@ -61,6 +61,11 @@ add_custom_target(parameter_table ALL
   COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/docs/TommyFX-presets.tsv"
     "${CMAKE_CURRENT_BINARY_DIR}/TommyFX_artefacts/$<CONFIG>/VST3/TommyFX.vst3/Contents/Resources/" VERBATIM)
 add_dependencies(TommyFX_VST3 parameter_table)
+# The NAM objects again, straight into the plug-in: juce_add_plugin puts Effect's sources into a static library (TommyFX), and the
+# linker takes from it only what something refers to. Nothing refers to container.obj, whose static initializer registers
+# SlimmableContainer (what the trainer writes since 0.7): every model trained here failed to load in the plug-in while the
+# tests, which link the objects directly, loaded them (2026-12-21).
+target_sources(TommyFX_VST3 PRIVATE $<TARGET_OBJECTS:nam>)
 
 FetchContent_Declare(Catch2 GIT_REPOSITORY https://github.com/catchorg/Catch2.git GIT_TAG v3.8.1 GIT_SHALLOW TRUE)
 FetchContent_MakeAvailable(Catch2)
