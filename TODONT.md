@@ -23,3 +23,18 @@ Tried on KompEaze LE's bass in Wagon Wheel (RMS -29 dBFS, peaks -13), Compressor
 ButterComp2 is a gentle character compressor, not a leveller. A plain feed-forward compressor (3:1, threshold 6 dB under the loud
 notes, 10/150 ms) took 3.9 dB on average where that one took none. If a bass needs evening out, it needs a compressor with a
 threshold and a ratio, not this one at a higher Amount.
+
+## TommyLowEnd: ducking on its own, or EQ on its own, for the kick and the bass (2026-12-21)
+A listening test on Wagon Wheel (KompEaze LE stems): A EQ as KompEaze had it; B A plus ducking; C ducking only; D nothing; E half
+EQ, ducking and a compressor. **Verdict: E**, with PurestSquish (I). **Why not the others:** the owner heard C as good but wanting a
+little EQ and compression; A and B measured within 0.5 dB of each other in every band (ducking acts only during the hits).
+
+## A compressor for TommyLowEnd: ButterComp2, Logical4, Dynamics (2026-12-21)
+Measured on the half-EQ bass as the spread of its 100 ms levels (p10-p90; 12.9 dB dry). **Verdict: not these.** ButterComp2 (0.6)
+13.4; Dynamics (0.3 / 0.5) 12.8 / 11.6; Logical4 (threshold 0.4 / 0.3, ratio 0.2) 12.5 / 12.3, only at ratio 0.4 11.2. **Why not:**
+they hardly evened the bass out where Pop3 (0.6: 10.4), Pressure5 (0.5: 10.1) and PurestSquish (0.3: 10.6) did. Of those three the
+owner heard Pop3 and PurestSquish as best, PurestSquish "bittelitt bedre".
+
+## TommyLowEnd: the kick alone as the ducker's key (2026-12-21)
+**Verdict: the whole drum track will do.** **Why not split the kick out:** the drums' and the kick's low-end envelopes correlate
+0.996 on Wagon Wheel; the ducking differs 0.1 dB on average. A host routes one track, no note splitting.

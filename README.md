@@ -57,6 +57,11 @@ The table of its parameters is in the plug-in (`Contents/Resources/TommyFX-param
 
 Load, everything on: 1.4 to 1.9 % of one core (Ryzen 9 5950X, 48 kHz, blocks of 256, 2026-12-18).
 
+## TommyLowEnd
+
+A second plug-in in this repository, `TommyLowEnd/`: for a bass track, its low end shaped (a shelf and a bell), evened out (Airwindows
+PurestSquish) and ducked under the kick drum, which it hears from the drum track on its side input. See `TommyLowEnd/README.md`.
+
 ## Installing
 
 The plug-in is the folder `TommyFX.vst3`, with everything inside. `build.ps1 <folder> -Install` copies it to

@@ -1,5 +1,8 @@
 # Open
 
+- **TommyLowEnd** (`TommyLowEnd/`, 2026-12-21): the hosts route the drum track to its side input (asked of KompEaze 2026-12-21);
+  until then Duck does nothing. Not yet in the installer: TommyFX-Setup.exe holds one bundle (`common/installer/Plugin.iss`).
+
 - Installed 2026-12-18 (the user: "Installer"), after the user had heard the examples. Not yet tried in a host by the user.
 - The reverb's length is the Airwindows parameter as it is, so the same 40 % is 0.7 s in Wood Room and 4 s in Cathedral (tests print T60s).
   A length in seconds would need a table per hall.
