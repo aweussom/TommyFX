@@ -16,3 +16,10 @@ band at half (+7 dB): -7.8 dB. A test holds 100 and 250 Hz within 4 dB.
 **Update 2026-12-18:** D was too loud: on a piano track at its defaults 3.7 dB above the dry sound in rms and 4.8 dB at the peaks
 (the JJazzLab session measured +5.1 and +7.6 on the whole track). The band and what is under it now come out at 0.4 of D: 1.3 dB under the
 dry sound, as the other modulations are. The part below 400 Hz is untouched, so the body stays.
+
+## The compressor (ButterComp2) to even out a bass (2026-12-21)
+Tried on KompEaze LE's bass in Wagon Wheel (RMS -29 dBFS, peaks -13), Compressor Amount 0/30/60/90. **Verdict: does not do it.**
+**Why not:** the spread of the bass's 100 ms levels (p10-p90) stayed 12.0/12.2/12.5/12.4 dB; Amount only raised the level by 1-2 dB.
+ButterComp2 is a gentle character compressor, not a leveller. A plain feed-forward compressor (3:1, threshold 6 dB under the loud
+notes, 10/150 ms) took 3.9 dB on average where that one took none. If a bass needs evening out, it needs a compressor with a
+threshold and a ratio, not this one at a higher Amount.
