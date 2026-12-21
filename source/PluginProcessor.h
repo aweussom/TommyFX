@@ -27,10 +27,10 @@ inline constexpr const char *eqOn = "eq_on", *eqLowCut = "eq_low_cut", *eqLowHz 
                             *verbOn = "verb_on", *verbType = "verb_type", *verbLength = "verb_length", *verbPreDelay = "verb_pre_delay", *verbTone = "verb_tone",
                             *verbLowCut = "verb_low_cut", *verbMix = "verb_mix",
                             *output = "output", *verbPlate = "verb_plate", *limitOn = "limit_on", *limitCeiling = "limit_ceiling",
-                            *ampOn = "amp_on", *ampModel = "amp_model", *ampInput = "amp_input", *ampOutput = "amp_output";
+                            *ampOn = "amp_on", *ampModel = "amp_model", *ampInput = "amp_input", *ampOutput = "amp_output", *dry = "dry";
 inline constexpr std::array all { eqOn, eqLowCut, eqLowHz, eqLowDb, eqMidHz, eqMidDb, eqMidQ, eqHighHz, eqHighDb, compOn, compAmount, compMix, modOn, modType,
     modRate, modDepth, modFeedback, modMix, delayOn, delayNote, delayMs, delayFeedback, delayTone, delayPingPong, delayMix, verbOn, verbType, verbLength,
-    verbPreDelay, verbTone, verbLowCut, verbMix, output, verbPlate, limitOn, limitCeiling, ampOn, ampModel, ampInput, ampOutput };
+    verbPreDelay, verbTone, verbLowCut, verbMix, output, verbPlate, limitOn, limitCeiling, ampOn, ampModel, ampInput, ampOutput, dry };
 /** Not a control and not in `all`: a meter the plug-in sets as it plays (the limiter's gain reduction, dB), read-only for the host,
     never saved in a project or a preset. Its place is after limit_ceiling, before the host's Bypass. */
 inline constexpr const char* limitReduction = "limit_reduction";
@@ -152,6 +152,7 @@ private:
     juce::SmoothedValue<float> out_;
     fx::Limiter limit_;
     float limitFade_ = 0;              // the limiter, last: 0 off, 1 on
+    float dryFade_ = 1;                // 1: the sound itself is heard; 0: only the delay's and the reverb's (on an effect bus)
     std::atomic<bool> latencyOn_ { false }; // the latency the host was told is the limiter's
     juce::RangedAudioParameter* reduction_ = nullptr; // the meter: ids::limitReduction
     int reductionIndex_ = -1;
@@ -173,7 +174,7 @@ private:
     void limit (float* l, float* r, int n); // last, after the output
     std::array<float, 6> fade_ {}; // eq, comp, mod, delay, reverb, amp: 0 off, 1 on, between while switching. The amp plays first
     bool bypassed_ = false;        // the host bypassed it since the last processBlock
-    std::array<float, kChunk> wetL_ {}, wetR_ {};
+    std::array<float, kChunk> wetL_ {}, wetR_ {}, dryL_ {}, dryR_ {};
     double rate_ = 48000;
     int program_ = 0;
     juce::String presetName_ { "Dry" };

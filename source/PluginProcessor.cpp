@@ -86,6 +86,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout layout()
     l.add (std::make_unique<AudioParameterInt> (ParameterID { ids::ampModel, 1 }, "Amp Model", 0, 999, 0));
     number (ids::ampInput, "Amp Input", -24, 24, 0, "dB", 1);
     number (ids::ampOutput, "Amp Output", -24, 24, 0, "dB", 1);
+    toggle (ids::dry, "Dry", true); // off on an effect bus: only the echoes and the hall come out (KompEaze, 2026-12-21)
     return l;
 }
 } // namespace
@@ -164,6 +165,7 @@ void PluginProcessor::prepareToPlay (double rate, int block)
     limit_.prepare (rate);
     limit_.setCeiling (get (ids::limitCeiling));
     limitFade_ = on (ids::limitOn) ? 1.0f : 0.0f;
+    dryFade_ = on (ids::dry) ? 1.0f : 0.0f;
     latencyOn_ = on (ids::limitOn);
     setLatencySamples (latencyOn_ ? limit_.latency() : 0);
     for (size_t s = 0; s < fade_.size(); ++s)
@@ -290,8 +292,14 @@ void PluginProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
         const int m = juce::jmin (kChunk, n - at);
         float* l = buffer.getWritePointer (0, at);
         float* r = buffer.getWritePointer (1, at);
+        const bool dryNow = on (ids::dry);
         for (const size_t s : { size_t (5), size_t (0), size_t (1), size_t (2), size_t (3), size_t (4) }) // the amp first, as a guitar's would be
         {
+            if (s == 3 && (dryFade_ < 1 || !dryNow)) // the sound as it goes into the delay and the reverb: what Dry off takes away again
+            {
+                std::copy (l, l + m, dryL_.data());
+                std::copy (r, r + m, dryR_.data());
+            }
             float& f = fade_[s];
             if (f == 0 && !now[s])
                 continue;
@@ -317,6 +325,15 @@ void PluginProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
                     l[i] += f * (wetL_[size_t (i)] - l[i]);
                     r[i] += f * (wetR_[size_t (i)] - r[i]);
                 }
+            }
+        }
+        if (dryFade_ < 1 || !dryNow) // Dry off: the sound itself out again, so only the delay's echoes and the reverb's hall remain
+        {
+            for (int i = 0; i < m; ++i)
+            {
+                dryFade_ = juce::jlimit (0.0f, 1.0f, dryFade_ + (dryNow ? step : -step));
+                l[i] -= (1 - dryFade_) * dryL_[size_t (i)];
+                r[i] -= (1 - dryFade_) * dryR_[size_t (i)];
             }
         }
         if (fade_[4] == 0 && verb_.busy())

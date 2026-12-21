@@ -34,6 +34,8 @@ The table of its parameters is in the plug-in (`Contents/Resources/TommyFX-param
   the track itself, not on a send.
 - **The reverb's low cut** starts at 200 Hz, so a bass drum stays out of the hall.
 - The seven halls are evened out to about the same loudness at the same Level (within 1.5 dB at 40 % length).
+- **Dry** (beside Output, on by default): off on an effect bus that tracks send to, so only the delay's echoes and the reverb's hall
+  come out, not the sound itself a second time. With delay and reverb both off, nothing comes out.
 - **The limiter** looks 1.5 ms ahead, so it brings the level down before a peak instead of on it, and lets it back up over 0.1 s.
   While it is on the sound comes 1.5 ms late, and the host is told so; off, nothing is late. It limits the samples, not the peaks
   between them: -1 dB leaves room for those. Alone it takes about 0.1 % of one core.

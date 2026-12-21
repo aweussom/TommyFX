@@ -40,3 +40,4 @@ amp_on	Amp	0	1	0	off | on
 amp_model	Amp Model	0	999	0			
 amp_input	Amp Input	-24	24	0	dB		
 amp_output	Amp Output	-24	24	0	dB		
+dry	Dry	0	1	1	off | on		

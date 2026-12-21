@@ -54,8 +54,8 @@ private:
     tw::LookAndFeel look_;
     std::vector<std::unique_ptr<Section>> sections_;
     std::vector<std::unique_ptr<Cell>> cells_;
-    juce::ToggleButton pingPong_ { "Ping-pong" }, limiter_ { "Limiter" };
-    std::unique_ptr<State::ButtonAttachment> limiterAttachment_;
+    juce::ToggleButton pingPong_ { "Ping-pong" }, limiter_ { "Limiter" }, dry_ { "Dry" };
+    std::unique_ptr<State::ButtonAttachment> limiterAttachment_, dryAttachment_;
     std::unique_ptr<State::ButtonAttachment> pingPongAttachment_;
     std::unique_ptr<juce::ParameterAttachment> ampModel_;
     juce::Slider* delayMs_ = nullptr;

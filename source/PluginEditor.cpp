@@ -140,6 +140,9 @@ PluginEditor::PluginEditor (PluginProcessor& p) : AudioProcessorEditor (p), proc
                          "Taking hold of the ceiling switches it on.");
     addAndMakeVisible (limiter_);
     limiterAttachment_ = std::make_unique<State::ButtonAttachment> (p.state, ids::limitOn, limiter_);
+    dry_.setTooltip ("The sound itself. Off on an effect bus that tracks send to: only the delay's echoes and the reverb's hall come out.");
+    addAndMakeVisible (dry_);
+    dryAttachment_ = std::make_unique<State::ButtonAttachment> (p.state, ids::dry, dry_);
     pingPong_.setTooltip ("Each echo on the other side.");
     addAndMakeVisible (pingPong_);
     pingPongAttachment_ = std::make_unique<State::ButtonAttachment> (p.state, ids::delayPingPong, pingPong_);
@@ -297,6 +300,7 @@ void PluginEditor::resized()
             c->list->setBounds (c->area.getX() + 6, c->area.getY() + 26, c->area.getWidth() - 12, 28);
     }
     limiter_.setBounds (kContentX + kCell + 6, kOutputY + 2, kCell - 12, 22);
+    dry_.setBounds (kContentX + 52, kOutputY + 2, kCell - 54, 22);
     meterTip_.setBounds (meterArea().expanded (3, 0));
     for (auto& c : cells_)
         if (c->list != nullptr && delayNote_ == c->list.get())
@@ -340,7 +344,7 @@ void PluginEditor::paint (juce::Graphics& g)
     }
     box ({ kContentX, kTop, kColumns * kCell, kHeight }, kSections[size_t (processor_.page)].title);
     box ({ kContentX, kOutputY, kColumns * kCell, kOutputHeight }, ""); // its name over the left column, the limiter's switch over the right
-    g.drawText ("OUTPUT", kContentX, kOutputY, kCell, 26, juce::Justification::centred);
+    g.drawText ("OUTPUT", kContentX + 6, kOutputY, 48, 26, juce::Justification::centredLeft); // the Dry switch beside it
     {
         const auto m = meterArea().toFloat(); // the limiter's reduction, down from the top; full at 12 dB
         g.setColour (module);

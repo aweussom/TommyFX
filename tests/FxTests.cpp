@@ -1254,3 +1254,43 @@ TEST_CASE ("A model file named by NAM_FILE loads (by hand: Tests \"[.nam-file]\"
     INFO (amp.error().toStdString());
     CHECK (ok);
 }
+
+TEST_CASE ("Dry off leaves only the delay's echoes and the reverb's hall; with both off, nothing", "[dry]")
+{
+    auto run = [] (bool dry, bool delay, bool verb)
+    {
+        PluginProcessor p;
+        set (p, ids::dry, dry ? 1.0f : 0.0f);
+        set (p, ids::delayOn, delay ? 1.0f : 0.0f);
+        set (p, ids::verbOn, verb ? 1.0f : 0.0f);
+        set (p, ids::delayNote, 0); // free: the milliseconds
+        set (p, ids::delayMs, 100);
+        p.prepareToPlay (48000, 512);
+        juce::AudioBuffer<float> b (2, 512);
+        juce::MidiBuffer midi;
+        std::vector<float> out;
+        for (int block = 0; block < 40; ++block)
+        {
+            b.clear();
+            if (block == 0)
+                b.setSample (0, 0, 1.0f), b.setSample (1, 0, 1.0f);
+            p.processBlock (b, midi);
+            for (int i = 0; i < 512; ++i)
+                out.push_back (b.getSample (0, i));
+        }
+        return out;
+    };
+    const auto wet = run (false, true, true), both = run (true, true, true), none = run (false, false, false);
+    CHECK (std::abs (wet[0]) < 1e-6f); // the click itself is gone
+    CHECK (std::abs (both[0] - 1.0f) < 1e-6f);
+    float echo = 0, silence = 0, diff = 0;
+    for (size_t i = 1; i < wet.size(); ++i)
+    {
+        echo = std::max (echo, std::abs (wet[i]));
+        silence = std::max (silence, std::abs (none[i]));
+        diff = std::max (diff, std::abs (both[i] - wet[i]));
+    }
+    CHECK (echo > 0.05f); // the echoes and the hall are there
+    CHECK (silence < 1e-6f); // nothing on: a bus returns nothing
+    CHECK (diff < 1e-5f); // after the click, Dry off is the same as on: only the sound itself was taken away
+}
