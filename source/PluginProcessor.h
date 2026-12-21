@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include <mutex>
+#include <thread>
+
 #include "Airwindows.h"
 #include "Amp.h"
 #include "Delay.h"
@@ -56,8 +59,7 @@ struct AmpModel
     juce::File file;
 };
 
-class PluginProcessor final : public juce::AudioProcessor, private juce::AudioProcessorParameter::Listener, private juce::AsyncUpdater,
-                              private juce::Timer
+class PluginProcessor final : public juce::AudioProcessor, private juce::AudioProcessorParameter::Listener, private juce::AsyncUpdater
 {
 public:
     PluginProcessor();
@@ -157,12 +159,16 @@ private:
     std::atomic<float> shownReduction_ { 0 };         // for the panel
     void meter (int samples);                          // after each block: the limiter's reduction to the meter
     void handleAsyncUpdate() override;    // tells the host the latency, on the message thread
-    void timerCallback() override;        // the message thread: the amp model wanted is read on a thread of its own; frees the old one
-    void loadAmp (bool now);              // now: in prepare, before the first block; otherwise on the loader thread
+    // The amp model wanted is read on a thread of its own, not by a timer: a host that renders without running JUCE's message
+    // loop (JJazzLab's, with no sound card, 2026-12-21) never changed the model, and the amp let the guitar through as it came.
+    // Offline a block waits for the model it needs.
+    void loadAmp();                       // in prepare, on the loader thread, or offline in processBlock; reads the model if it changed
     fx::Amp amp_;
+    std::mutex ampLock_;                  // loadAmp from the loader thread and from an offline processBlock
     std::atomic<int> ampWanted_ { -1 };   // the amp_model last read for, and the rate
     std::atomic<double> ampRate_ { 0 };
-    std::atomic<bool> ampLoading_ { false };
+    std::thread ampThread_;
+    std::atomic<bool> ampStop_ { false };
     void run (int section, float* l, float* r, int n);
     void limit (float* l, float* r, int n); // last, after the output
     std::array<float, 6> fade_ {}; // eq, comp, mod, delay, reverb, amp: 0 off, 1 on, between while switching. The amp plays first

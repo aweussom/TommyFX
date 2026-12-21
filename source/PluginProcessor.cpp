@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "PluginProcessor.h"
 
+#include <chrono>
+
 #include "PluginEditor.h"
 
 namespace
@@ -84,14 +86,20 @@ PluginProcessor::PluginProcessor()
     reductionIndex_ = reduction_->getParameterIndex();
     for (auto* parameter : getParameters())
         parameter->addListener (this);
-    startTimerHz (10);
+    ampThread_ = std::thread ([this] {
+        while (!ampStop_.load())
+        {
+            amp_.collect();
+            loadAmp();
+            std::this_thread::sleep_for (std::chrono::milliseconds (50));
+        }
+    });
 }
 
 PluginProcessor::~PluginProcessor()
 {
-    stopTimer();
-    while (ampLoading_.load()) // the loader thread holds this
-        juce::Thread::sleep (5);
+    ampStop_ = true;
+    ampThread_.join();
     cancelPendingUpdate();
     for (auto* parameter : getParameters())
         parameter->removeListener (this);
@@ -144,7 +152,7 @@ void PluginProcessor::prepareToPlay (double rate, int)
     setLatencySamples (latencyOn_ ? limit_.latency() : 0);
     for (size_t s = 0; s < fade_.size(); ++s)
         fade_[s] = on (std::array { ids::eqOn, ids::compOn, ids::modOn, ids::delayOn, ids::verbOn, ids::ampOn }[s]) ? 1.0f : 0.0f;
-    loadAmp (true);
+    loadAmp();
 }
 
 juce::File PluginProcessor::ampFolder()
@@ -171,8 +179,9 @@ std::vector<AmpModel> PluginProcessor::ampModels()
     return models;
 }
 
-void PluginProcessor::loadAmp (bool now)
+void PluginProcessor::loadAmp()
 {
+    const std::scoped_lock lock (ampLock_);
     const int wanted = int (std::lround (get (ids::ampModel)));
     const double rate = rate_;
     if (wanted == ampWanted_.load() && rate == ampRate_.load())
@@ -183,23 +192,8 @@ void PluginProcessor::loadAmp (bool now)
             file = m.file;
     ampWanted_ = wanted;
     ampRate_ = rate;
-    if (now)
-    {
-        amp_.load (file, rate);
-        return;
-    }
-    ampLoading_ = true;
-    juce::Thread::launch ([this, file, rate] {
-        amp_.load (file, rate);
-        ampLoading_ = false;
-    });
-}
-
-void PluginProcessor::timerCallback()
-{
-    amp_.collect();
-    if (!ampLoading_.load())
-        loadAmp (false);
+    amp_.collect(); // the one before last, so the audio thread can take this one at once
+    amp_.load (file, rate);
 }
 
 double PluginProcessor::getTailLengthSeconds() const
@@ -236,6 +230,8 @@ void PluginProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
 {
     juce::ScopedNoDenormals noDenormals;
     const int n = buffer.getNumSamples();
+    if (isNonRealtime() && on (ids::ampOn) && int (std::lround (get (ids::ampModel))) != ampWanted_.load())
+        loadAmp(); // offline nothing is heard live: the block waits for its model rather than play without it
     if (getTotalNumInputChannels() < 2)
         buffer.copyFrom (1, 0, buffer, 0, 0, n);
     double bpm = kDefaultBpm;

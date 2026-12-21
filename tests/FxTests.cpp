@@ -1192,6 +1192,33 @@ TEST_CASE ("The amp: a model of the user's plays first; without one the sound go
     }
 }
 
+TEST_CASE ("The amp's model, chosen after prepare, plays from the first block offline: no message loop is needed")
+{
+    // JJazzLab's host renders with no sound card and does not run JUCE's message loop; the model was changed by a timer there, so
+    // it never changed, and the recording was byte for byte the one without the amp (2026-12-21).
+    AmpShelf shelf;
+    const double rate = 48000;
+    PluginProcessor p;
+    p.setNonRealtime (true);
+    p.prepareToPlay (rate, 256); // no model yet
+    set (p, ids::ampOn, 1);
+    set (p, ids::ampModel, 3); // after prepare, as a host sets a song's values
+    juce::AudioBuffer<float> b (2, 256);
+    juce::MidiBuffer midi;
+    auto source = sine (220, 0.1f);
+    for (int i = 0; i < 256; ++i)
+    {
+        const auto [x, y] = source (i, rate);
+        b.setSample (0, i, x), b.setSample (1, i, y);
+    }
+    p.processBlock (b, midi);
+    CHECK (p.ampFile().getFileName() == "amp.nam");
+    double diff = 0;
+    for (int i = 0; i < 256; ++i)
+        diff = std::max (diff, double (std::abs (b.getSample (0, i) - source (i, rate).first)));
+    CHECK (diff > 1e-3); // the first block already through the model
+}
+
 TEST_CASE ("Nothing old comes back from the amp: switched off it plays out its memory on silence, so switched on it starts as a new one")
 {
     // A model does not give silence for silence (NAM: "neural networks don't know that there's anything special about zero"), so the
