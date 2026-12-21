@@ -1,92 +1,92 @@
 # Genos insertion type -> TommyFX amp model (Amp Model = model). Made 2026-12-21 from the night takes (models 1-91 in %APPDATA%\TommyFX\Amps\amps.tsv).
 # Plain rows (param '-'): the type at its own settings. Drive rows: the style sets that parameter (XG 03 nn 00 at the address; two bytes:
 # 30+ MSB/LSB) to that value; take the drive row with the nearest value, or the plain row if the style does not set it.
-# The amp keeps the Genos amp's level: about -6 dB for a clean amp at Amp Input 0; trim with Amp Output.
-msb	lsb	type	styles	param	param_name	address	value	model	file	esr
-103	32	Tweed Guy Warm Bass	1005	-	-	-	-	21	21-tweed-warm-bass.nam	0.00083
-104	32	Boutique DC Clean	206	-	-	-	-	4	04-boutique-clean.nam	0.00097
-104	32	Boutique DC Clean	206	2	Ch1 Volume	03	20	29	29-boutique-clean-drive-20.nam	0.00146
-104	32	Boutique DC Clean	206	2	Ch1 Volume	03	32	30	30-boutique-clean-drive-32.nam	0.00101
-99	33	US Combo Rich Clean	203	-	-	-	-	85	85-us-combo-rich-clean.nam	0.00067
-99	33	US Combo Rich Clean	203	2	Volume	03	24	83	83-us-combo-rich-clean-drive-24.nam	0.00128
-99	33	US Combo Rich Clean	203	2	Volume	03	33	84	84-us-combo-rich-clean-drive-33.nam	0.00111
-98	17	V Distortion Clean 1	188	-	-	-	-	69	69-distortion-clean-1.nam	0.00085
-98	17	V Distortion Clean 1	188	1	Overdrive	30 (two bytes)	11	67	67-distortion-clean-1-drive-11.nam	0.00057
-98	17	V Distortion Clean 1	188	1	Overdrive	30 (two bytes)	38	68	68-distortion-clean-1-drive-38.nam	0.00049
-97	32	British Combo Classic	182	-	-	-	-	61	61-british-combo-classic.nam	0.00094
-97	32	British Combo Classic	182	3	Brilliant	04	49	59	59-british-combo-classic-drive-49.nam	0.00063
-97	32	British Combo Classic	182	3	Brilliant	04	70	60	60-british-combo-classic-drive-70.nam	0.00050
-103	35	Tweed Guy Clean	159	-	-	-	-	3	03-tweed-clean.nam	0.00161
-103	35	Tweed Guy Clean	159	2	Volume	03	25	24	24-tweed-clean-drive-25.nam	0.00230
-103	35	Tweed Guy Clean	159	2	Volume	03	38	25	25-tweed-clean-drive-38.nam	0.00105
-103	33	Tweed Guy Live Bass	132	-	-	-	-	22	22-tweed-live-bass.nam	0.00113
-75	27	Stereo Amp Sim Clean	129	-	-	-	-	7	07-amp-sim-clean.nam	0.00061
-98	16	V Distortion Twin	83	-	-	-	-	66	66-distortion-dual.nam	0.00145
-98	16	V Distortion Twin	83	1	Overdrive	30 (two bytes)	4	64	64-distortion-dual-drive-4.nam	0.00097
-98	16	V Distortion Twin	83	1	Overdrive	30 (two bytes)	8	65	65-distortion-dual-drive-8.nam	0.00059
-99	34	US Combo Thin Clean	81	-	-	-	-	88	88-us-combo-thin-clean.nam	0.00080
-99	34	US Combo Thin Clean	81	2	Volume	03	24	86	86-us-combo-thin-clean-drive-24.nam	0.00128
-99	34	US Combo Thin Clean	81	2	Volume	03	30	87	87-us-combo-thin-clean-drive-30.nam	0.00112
-96	34	Small Stereo Vintage Amp	62	-	-	-	-	58	58-small-amp-vintage-amp.nam	0.00078
-96	34	Small Stereo Vintage Amp	62	5	Dist Drive	06	15	56	56-small-amp-vintage-amp-drive-15.nam	0.00062
-96	34	Small Stereo Vintage Amp	62	5	Dist Drive	06	53	57	57-small-amp-vintage-amp-drive-53.nam	0.00087
-105	32	Y-Amp Live Clean	58	-	-	-	-	39	39-live-amp-clean.nam	0.00119
-105	32	Y-Amp Live Clean	58	2	Preamp	03	33	37	37-live-amp-clean-drive-33.nam	0.00238
-105	32	Y-Amp Live Clean	58	2	Preamp	03	47	38	38-live-amp-clean-drive-47.nam	0.00153
-104	33	Boutique DC Dirty	55	-	-	-	-	5	05-boutique-dirty.nam	0.00047
-104	33	Boutique DC Dirty	55	3	Ch2 Volume	04	19	31	31-boutique-dirty-drive-19.nam	0.00155
-104	33	Boutique DC Dirty	55	3	Ch2 Volume	04	32	32	32-boutique-dirty-drive-32.nam	0.00075
-99	35	US Combo Crunch	55	-	-	-	-	91	91-us-combo-crunch.nam	0.00050
-99	35	US Combo Crunch	55	2	Volume	03	22	89	89-us-combo-crunch-drive-22.nam	0.00106
-99	35	US Combo Crunch	55	2	Volume	03	36	90	90-us-combo-crunch-drive-36.nam	0.00087
-100	32	Jazz Combo Basic	47	-	-	-	-	1	01-jazz-combo-basic.nam	0.00101
-100	32	Jazz Combo Basic	47	3	Distortion	04	3	10	10-jazz-combo-basic-drive-3.nam	0.00127
-100	32	Jazz Combo Basic	47	3	Distortion	04	8	11	11-jazz-combo-basic-drive-8.nam	0.00074
-102	33	British Lead Drive	44	-	-	-	-	2	02-british-lead-drive.nam	0.00109
-102	33	British Lead Drive	44	2	Preamp	03	16	17	17-british-lead-drive-drive-16.nam	0.00084
-102	33	British Lead Drive	44	2	Preamp	03	24	18	18-british-lead-drive-drive-24.nam	0.00095
-98	18	V Distortion Crunch	42	-	-	-	-	70	70-distortion-crunch.nam	0.00012
-98	24	V Distortion Metal	39	-	-	-	-	76	76-distortion-metal.nam	0.00044
-103	34	Tweed Guy Rock Bass	38	-	-	-	-	23	23-tweed-rock-bass.nam	0.00089
-103	36	Tweed Guy Vintage	37	-	-	-	-	26	26-tweed-vintage.nam	0.00104
-104	35	Boutique DC Classic	31	-	-	-	-	36	36-boutique-classic.nam	0.00053
-105	35	Y-Amp Modern Lead	28	-	-	-	-	42	42-live-amp-modern-lead.nam	0.00174
-101	33	US High Gain Riff	27	-	-	-	-	13	13-us-high-gain-riff.nam	0.00109
-104	34	Boutique DC Blues	26	-	-	-	-	35	35-boutique-blues.nam	0.00057
-104	34	Boutique DC Blues	26	3	Ch2 Volume	04	36	33	33-boutique-blues-drive-36.nam	0.00080
-104	34	Boutique DC Blues	26	3	Ch2 Volume	04	57	34	34-boutique-blues-drive-57.nam	0.00074
-101	32	US High Gain Dirty	22	-	-	-	-	12	12-us-high-gain-dirty.nam	0.00100
-97	34	British Combo Custom	20	-	-	-	-	62	62-british-combo-custom.nam	0.00026
-75	28	Stereo Amp Sim Blues	19	-	-	-	-	50	50-amp-sim-blues.nam	0.00060
-98	20	V Distortion Classic Soft	19	-	-	-	-	72	72-distortion-classic-soft.nam	0.00046
-105	33	Y-Amp British Crunch	18	-	-	-	-	40	40-live-amp-british-crunch.nam	0.00114
-98	19	V Distortion Edgy	18	-	-	-	-	71	71-distortion-edgy.nam	0.00040
-99	32	US Combo Twin	17	-	-	-	-	82	82-us-combo-dual.nam	0.00111
-101	34	US High Gain Burn	16	-	-	-	-	14	14-us-high-gain-burn.nam	0.00178
-102	34	British Lead Gainer	16	-	-	-	-	19	19-british-lead-gainer.nam	0.00148
-75	29	Stereo Amp Sim Solid	14	-	-	-	-	51	51-amp-sim-solid.nam	0.00041
-98	22	V Distortion Warm	14	-	-	-	-	74	74-distortion-warm.nam	0.00046
-106	32	Distomp Mild Drive	13	-	-	-	-	43	43-pedal-mild-drive.nam	0.00074
-102	35	British Lead Hard	12	-	-	-	-	20	20-british-lead-hard.nam	0.00219
-103	38	Tweed Guy Heavy	11	-	-	-	-	28	28-tweed-heavy.nam	0.00108
-107	32	80s Small Box Warm	10	-	-	-	-	46	46-80s-box-warm.nam	0.00209
-105	34	Y-Amp Sweet Distortion	10	-	-	-	-	41	41-live-amp-sweet-distortion.nam	0.00215
-98	23	V Distortion Classic Hard	9	-	-	-	-	75	75-distortion-classic-hard.nam	0.00061
-102	32	British Lead Dirty	8	-	-	-	-	16	16-british-lead-dirty.nam	0.00078
-101	35	US High Gain Solo	7	-	-	-	-	15	15-us-high-gain-solo.nam	0.00431
-98	27	V Distortion Jazz Clean	6	-	-	-	-	78	78-distortion-jazz-clean.nam	0.00092
-106	33	Distomp Distortion	6	-	-	-	-	44	44-pedal-distortion.nam	0.00064
-103	37	Tweed Guy Combo	6	-	-	-	-	27	27-tweed-combo.nam	0.00085
-98	21	V Distortion Blues	5	-	-	-	-	73	73-distortion-blues.nam	0.00060
-96	33	Small Stereo Overdrive	4	-	-	-	-	55	55-small-amp-overdrive.nam	0.00065
-96	32	Small Stereo Distortion	4	-	-	-	-	54	54-small-amp-distortion.nam	0.00114
-98	33	British Legend Heavy 1	4	-	-	-	-	79	79-british-stack-heavy-1.nam	0.00191
-75	30	Stereo Amp Sim Crunch	3	-	-	-	-	52	52-amp-sim-crunch.nam	0.00103
-97	35	British Combo Heavy	3	-	-	-	-	63	63-british-combo-heavy.nam	0.00043
-98	36	British Legend Dirty Clean	2	-	-	-	-	81	81-british-stack-dirty-clean.nam	0.00048
-73	16	Comp + Distortion 1	2	-	-	-	-	48	48-comp-distortion-1.nam	0.00188
-107	33	80s Small Box Full Dist	2	-	-	-	-	47	47-80s-box-full-dist.nam	0.00810
-98	35	British Legend Clean	2	-	-	-	-	80	80-british-stack-clean.nam	0.00047
-106	35	Distomp Metal	1	-	-	-	-	45	45-pedal-metal.nam	0.00369
-75	18	Stereo Distortion Hard	1	-	-	-	-	49	49-distortion-hard.nam	0.00183
-98	26	V Distortion Clean 2	1	-	-	-	-	77	77-distortion-clean-2.nam	0.00104
+# trim_db (last column): the Amp Output, in dB, that makes the model as loud as its input (RMS, Amp Input 0, on the training input; measured 2026-12-22 through TommyFX). Driven models depend on how hard they are played: a start for the ear.
+msb	lsb	type	styles	param	param_name	address	value	model	file	esr	trim_db
+103	32	Tweed Guy Warm Bass	1005	-	-	-	-	21	21-tweed-warm-bass.nam	0.00083	10.1
+104	32	Boutique DC Clean	206	-	-	-	-	4	04-boutique-clean.nam	0.00097	8.8
+104	32	Boutique DC Clean	206	2	Ch1 Volume	03	20	29	29-boutique-clean-drive-20.nam	0.00146	16.2
+104	32	Boutique DC Clean	206	2	Ch1 Volume	03	32	30	30-boutique-clean-drive-32.nam	0.00101	7.8
+99	33	US Combo Rich Clean	203	-	-	-	-	85	85-us-combo-rich-clean.nam	0.00067	9.3
+99	33	US Combo Rich Clean	203	2	Volume	03	24	83	83-us-combo-rich-clean-drive-24.nam	0.00128	16.1
+99	33	US Combo Rich Clean	203	2	Volume	03	33	84	84-us-combo-rich-clean-drive-33.nam	0.00111	10.4
+98	17	V Distortion Clean 1	188	-	-	-	-	69	69-distortion-clean-1.nam	0.00085	11.1
+98	17	V Distortion Clean 1	188	1	Overdrive	30 (two bytes)	11	67	67-distortion-clean-1-drive-11.nam	0.00057	7.4
+98	17	V Distortion Clean 1	188	1	Overdrive	30 (two bytes)	38	68	68-distortion-clean-1-drive-38.nam	0.00049	-7.2
+97	32	British Combo Classic	182	-	-	-	-	61	61-british-combo-classic.nam	0.00094	8.1
+97	32	British Combo Classic	182	3	Brilliant	04	49	59	59-british-combo-classic-drive-49.nam	0.00063	9.3
+97	32	British Combo Classic	182	3	Brilliant	04	70	60	60-british-combo-classic-drive-70.nam	0.00050	5.1
+103	35	Tweed Guy Clean	159	-	-	-	-	3	03-tweed-clean.nam	0.00161	6.9
+103	35	Tweed Guy Clean	159	2	Volume	03	25	24	24-tweed-clean-drive-25.nam	0.00230	13.3
+103	35	Tweed Guy Clean	159	2	Volume	03	38	25	25-tweed-clean-drive-38.nam	0.00105	6.0
+103	33	Tweed Guy Live Bass	132	-	-	-	-	22	22-tweed-live-bass.nam	0.00113	7.4
+75	27	Stereo Amp Sim Clean	129	-	-	-	-	7	07-amp-sim-clean.nam	0.00061	9.5
+98	16	V Distortion Twin	83	-	-	-	-	66	66-distortion-dual.nam	0.00145	10.9
+98	16	V Distortion Twin	83	1	Overdrive	30 (two bytes)	4	64	64-distortion-dual-drive-4.nam	0.00097	11.0
+98	16	V Distortion Twin	83	1	Overdrive	30 (two bytes)	8	65	65-distortion-dual-drive-8.nam	0.00059	4.2
+99	34	US Combo Thin Clean	81	-	-	-	-	88	88-us-combo-thin-clean.nam	0.00080	9.2
+99	34	US Combo Thin Clean	81	2	Volume	03	24	86	86-us-combo-thin-clean-drive-24.nam	0.00128	15.8
+99	34	US Combo Thin Clean	81	2	Volume	03	30	87	87-us-combo-thin-clean-drive-30.nam	0.00112	11.7
+96	34	Small Stereo Vintage Amp	62	-	-	-	-	58	58-small-amp-vintage-amp.nam	0.00078	5.4
+96	34	Small Stereo Vintage Amp	62	5	Dist Drive	06	15	56	56-small-amp-vintage-amp-drive-15.nam	0.00062	14.7
+96	34	Small Stereo Vintage Amp	62	5	Dist Drive	06	53	57	57-small-amp-vintage-amp-drive-53.nam	0.00087	5.1
+105	32	Y-Amp Live Clean	58	-	-	-	-	39	39-live-amp-clean.nam	0.00119	4.6
+105	32	Y-Amp Live Clean	58	2	Preamp	03	33	37	37-live-amp-clean-drive-33.nam	0.00238	12.8
+105	32	Y-Amp Live Clean	58	2	Preamp	03	47	38	38-live-amp-clean-drive-47.nam	0.00153	5.9
+104	33	Boutique DC Dirty	55	-	-	-	-	5	05-boutique-dirty.nam	0.00047	8.7
+104	33	Boutique DC Dirty	55	3	Ch2 Volume	04	19	31	31-boutique-dirty-drive-19.nam	0.00155	18.6
+104	33	Boutique DC Dirty	55	3	Ch2 Volume	04	32	32	32-boutique-dirty-drive-32.nam	0.00075	11.0
+99	35	US Combo Crunch	55	-	-	-	-	91	91-us-combo-crunch.nam	0.00050	6.7
+99	35	US Combo Crunch	55	2	Volume	03	22	89	89-us-combo-crunch-drive-22.nam	0.00106	9.9
+99	35	US Combo Crunch	55	2	Volume	03	36	90	90-us-combo-crunch-drive-36.nam	0.00087	4.9
+100	32	Jazz Combo Basic	47	-	-	-	-	1	01-jazz-combo-basic.nam	0.00101	7.6
+100	32	Jazz Combo Basic	47	3	Distortion	04	3	10	10-jazz-combo-basic-drive-3.nam	0.00127	6.1
+100	32	Jazz Combo Basic	47	3	Distortion	04	8	11	11-jazz-combo-basic-drive-8.nam	0.00074	4.1
+102	33	British Lead Drive	44	-	-	-	-	2	02-british-lead-drive.nam	0.00109	5.4
+102	33	British Lead Drive	44	2	Preamp	03	16	17	17-british-lead-drive-drive-16.nam	0.00084	7.1
+102	33	British Lead Drive	44	2	Preamp	03	24	18	18-british-lead-drive-drive-24.nam	0.00095	4.1
+98	18	V Distortion Crunch	42	-	-	-	-	70	70-distortion-crunch.nam	0.00012	4.5
+98	24	V Distortion Metal	39	-	-	-	-	76	76-distortion-metal.nam	0.00044	0.0
+103	34	Tweed Guy Rock Bass	38	-	-	-	-	23	23-tweed-rock-bass.nam	0.00089	6.0
+103	36	Tweed Guy Vintage	37	-	-	-	-	26	26-tweed-vintage.nam	0.00104	6.7
+104	35	Boutique DC Classic	31	-	-	-	-	36	36-boutique-classic.nam	0.00053	5.6
+105	35	Y-Amp Modern Lead	28	-	-	-	-	42	42-live-amp-modern-lead.nam	0.00174	-0.5
+101	33	US High Gain Riff	27	-	-	-	-	13	13-us-high-gain-riff.nam	0.00109	4.3
+104	34	Boutique DC Blues	26	-	-	-	-	35	35-boutique-blues.nam	0.00057	4.1
+104	34	Boutique DC Blues	26	3	Ch2 Volume	04	36	33	33-boutique-blues-drive-36.nam	0.00080	5.2
+104	34	Boutique DC Blues	26	3	Ch2 Volume	04	57	34	34-boutique-blues-drive-57.nam	0.00074	2.7
+101	32	US High Gain Dirty	22	-	-	-	-	12	12-us-high-gain-dirty.nam	0.00100	5.6
+97	34	British Combo Custom	20	-	-	-	-	62	62-british-combo-custom.nam	0.00026	6.9
+75	28	Stereo Amp Sim Blues	19	-	-	-	-	50	50-amp-sim-blues.nam	0.00060	3.4
+98	20	V Distortion Classic Soft	19	-	-	-	-	72	72-distortion-classic-soft.nam	0.00046	4.6
+105	33	Y-Amp British Crunch	18	-	-	-	-	40	40-live-amp-british-crunch.nam	0.00114	7.4
+98	19	V Distortion Edgy	18	-	-	-	-	71	71-distortion-edgy.nam	0.00040	6.5
+99	32	US Combo Twin	17	-	-	-	-	82	82-us-combo-dual.nam	0.00111	5.4
+101	34	US High Gain Burn	16	-	-	-	-	14	14-us-high-gain-burn.nam	0.00178	2.5
+102	34	British Lead Gainer	16	-	-	-	-	19	19-british-lead-gainer.nam	0.00148	4.5
+75	29	Stereo Amp Sim Solid	14	-	-	-	-	51	51-amp-sim-solid.nam	0.00041	3.2
+98	22	V Distortion Warm	14	-	-	-	-	74	74-distortion-warm.nam	0.00046	1.9
+106	32	Distomp Mild Drive	13	-	-	-	-	43	43-pedal-mild-drive.nam	0.00074	8.4
+102	35	British Lead Hard	12	-	-	-	-	20	20-british-lead-hard.nam	0.00219	1.6
+103	38	Tweed Guy Heavy	11	-	-	-	-	28	28-tweed-heavy.nam	0.00108	1.7
+107	32	80s Small Box Warm	10	-	-	-	-	46	46-80s-box-warm.nam	0.00209	5.4
+105	34	Y-Amp Sweet Distortion	10	-	-	-	-	41	41-live-amp-sweet-distortion.nam	0.00215	4.4
+98	23	V Distortion Classic Hard	9	-	-	-	-	75	75-distortion-classic-hard.nam	0.00061	1.8
+102	32	British Lead Dirty	8	-	-	-	-	16	16-british-lead-dirty.nam	0.00078	7.4
+101	35	US High Gain Solo	7	-	-	-	-	15	15-us-high-gain-solo.nam	0.00431	0.5
+98	27	V Distortion Jazz Clean	6	-	-	-	-	78	78-distortion-jazz-clean.nam	0.00092	8.3
+106	33	Distomp Distortion	6	-	-	-	-	44	44-pedal-distortion.nam	0.00064	5.2
+103	37	Tweed Guy Combo	6	-	-	-	-	27	27-tweed-combo.nam	0.00085	4.3
+98	21	V Distortion Blues	5	-	-	-	-	73	73-distortion-blues.nam	0.00060	5.2
+96	33	Small Stereo Overdrive	4	-	-	-	-	55	55-small-amp-overdrive.nam	0.00065	1.1
+96	32	Small Stereo Distortion	4	-	-	-	-	54	54-small-amp-distortion.nam	0.00114	9.5
+98	33	British Legend Heavy 1	4	-	-	-	-	79	79-british-stack-heavy-1.nam	0.00191	11.6
+75	30	Stereo Amp Sim Crunch	3	-	-	-	-	52	52-amp-sim-crunch.nam	0.00103	7.7
+97	35	British Combo Heavy	3	-	-	-	-	63	63-british-combo-heavy.nam	0.00043	2.7
+98	36	British Legend Dirty Clean	2	-	-	-	-	81	81-british-stack-dirty-clean.nam	0.00048	7.2
+73	16	Comp + Distortion 1	2	-	-	-	-	48	48-comp-distortion-1.nam	0.00188	6.7
+107	33	80s Small Box Full Dist	2	-	-	-	-	47	47-80s-box-full-dist.nam	0.00810	5.6
+98	35	British Legend Clean	2	-	-	-	-	80	80-british-stack-clean.nam	0.00047	7.6
+106	35	Distomp Metal	1	-	-	-	-	45	45-pedal-metal.nam	0.00369	1.6
+75	18	Stereo Distortion Hard	1	-	-	-	-	49	49-distortion-hard.nam	0.00183	10.0
+98	26	V Distortion Clean 2	1	-	-	-	-	77	77-distortion-clean-2.nam	0.00104	9.6
