@@ -3,8 +3,10 @@
 // TommyMaster is to use the same code (common/TODO.md).
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <cmath>
+#include <complex>
 
 namespace fx
 {
@@ -22,6 +24,12 @@ struct Biquad
         return y;
     }
     void clear() { z1 = z2 = {}; }
+    /** What it does to a sine at hz, in dB: for drawing. */
+    double gainDb (double rate, double hz) const
+    {
+        const std::complex<double> z1 = std::polar (1.0, -2 * M_PI * std::min (hz, 0.49 * rate) / rate), z2 = z1 * z1;
+        return 20 * std::log10 (std::abs ((b0 + b1 * z1 + b2 * z2) / (1.0 + a1 * z1 + a2 * z2)));
+    }
     void set (double n0, double n1, double n2, double d0, double d1, double d2)
     {
         b0 = n0 / d0, b1 = n1 / d0, b2 = n2 / d0, a1 = d1 / d0, a2 = d2 / d0;
@@ -94,6 +102,15 @@ public:
                     l[i] = float (filters_[f].run (0, l[i]));
                     r[i] = float (filters_[f].run (1, r[i]));
                 }
+    }
+    /** What the bands do together at hz, in dB: for drawing. Read it from a copy, not from the one the audio thread runs. */
+    double responseDb (double hz) const
+    {
+        double db = 0;
+        for (size_t f = 0; f < filters_.size(); ++f)
+            if (on_[f])
+                db += filters_[f].gainDb (rate_, hz);
+        return db;
     }
 
 private:
