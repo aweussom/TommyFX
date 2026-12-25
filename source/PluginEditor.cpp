@@ -263,9 +263,10 @@ void PluginEditor::saveAs()
     asking_->enterModalState (true, juce::ModalCallbackFunction::create ([self = juce::Component::SafePointer<PluginEditor> (this)] (int button) {
         if (self == nullptr || self->asking_ == nullptr)
             return;
-        if (button == 1)
-            if (const auto name = self->asking_->getTextEditorContents ("name").trim(); name.isNotEmpty())
-                self->processor_.saveUser (name);
+        const auto name = self->asking_->getTextEditorContents ("name").trim();
+        self->asking_.reset(); // the window is ours, so nobody else takes it off the screen: ending the modal state does not
+        if (button == 1 && name.isNotEmpty())
+            self->processor_.saveUser (name);
         self->timerCallback();
     }),
         false);

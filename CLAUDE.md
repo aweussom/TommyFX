@@ -38,6 +38,9 @@
   is shipped beside the parameter table and checked by the same test. `setCurrentProgram` with the program already in force changes
   nothing (a restored project keeps its own values); the panel's `chooseFactory` always sets it.
 - The user's presets are XML files in `%APPDATA%/TommyFX/Presets`, values in the controls' own units. Tests use `folderForTests`.
+- The "Save preset" window is the panel's own (`asking_`, not deleted for us, so that a closing panel can take it away). Its
+  callback must `reset()` it: JUCE ends the modal state of a window it does not delete, and leaves it on the screen, dead
+  (found by the user 2026-12-25; a test presses Cancel and Save).
 - The limiter (`source/Limiter.h`, the user's own code) is last, after the output, and its ceiling holds for every sample (a test). It is
   the only latency: told to the host only while it is on (JJazzLab's master, 2026-12-19), changed on the message thread. Off, it is not
   even late.

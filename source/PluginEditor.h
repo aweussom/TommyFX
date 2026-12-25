@@ -12,6 +12,7 @@ public:
     ~PluginEditor() override;
     void paint (juce::Graphics&) override;
     void resized() override;
+    void saveAs(); // the preset menu's "Save as...": asks for a name in a window of ours, which goes away at Save and at Cancel
 
 private:
     using State = juce::AudioProcessorValueTreeState;
@@ -48,7 +49,6 @@ private:
     juce::Rectangle<int> meterArea() const;
     float shownReduction_ = 0;
     void presetMenu();
-    void saveAs();
 
     PluginProcessor& processor_;
     tw::LookAndFeel look_;

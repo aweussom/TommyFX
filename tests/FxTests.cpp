@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <PluginProcessor.h>
+#include <PluginEditor.h>
 
 #include <juce_audio_formats/juce_audio_formats.h>
 #include <catch2/catch_test_macros.hpp>
@@ -1102,6 +1103,49 @@ TEST_CASE ("The preset is kept with the project; a control moved afterwards is m
         CHECK (std::abs (p.state.getParameter (ids::verbMix)->convertFrom0to1 (p.state.getParameter (ids::verbMix)->getValue()) - 33) < 0.5f);
         CHECK (PluginProcessor::deleteUser ("My Plate"));
         CHECK (PluginProcessor::userPresets().isEmpty());
+    }
+    folder.getFile().deleteRecursively();
+    PluginProcessor::folderForTests = juce::File();
+}
+
+// The window stayed on the screen after both buttons, dead: we own it, and ending its modal state does not hide it.
+TEST_CASE ("The Save preset window goes away at Save and at Cancel; Save keeps the settings under the name, Cancel nothing")
+{
+    juce::TemporaryFile folder;
+    PluginProcessor::folderForTests = folder.getFile();
+    {
+        PluginProcessor p;
+        std::unique_ptr<juce::AudioProcessorEditor> e (p.createEditor());
+        auto* editor = dynamic_cast<PluginEditor*> (e.get());
+        REQUIRE (editor != nullptr);
+        const auto shown = []() -> juce::AlertWindow* {
+            auto& desktop = juce::Desktop::getInstance();
+            for (int i = desktop.getNumComponents(); --i >= 0;)
+                if (auto* w = dynamic_cast<juce::AlertWindow*> (desktop.getComponent (i)); w != nullptr && w->isVisible())
+                    return w;
+            return nullptr;
+        };
+        const auto press = [&] (const juce::String& name, const juce::String& button) {
+            editor->saveAs();
+            auto* w = shown();
+            REQUIRE (w != nullptr);
+            w->getTextEditor ("name")->setText (name);
+            w->triggerButtonClick (button);
+            juce::MessageManager::getInstance()->runDispatchLoopUntil (100);
+            CHECK (shown() == nullptr);
+            CHECK (juce::ModalComponentManager::getInstance()->getNumModalComponents() == 0);
+        };
+        press ("Not kept", "Cancel");
+        CHECK (PluginProcessor::userPresets().isEmpty());
+        press ("My Amp", "Save");
+        CHECK (PluginProcessor::userPresets() == juce::StringArray ("My Amp"));
+        press ("  ", "Save"); // no name: nothing saved, and the window still goes
+        CHECK (PluginProcessor::userPresets().size() == 1);
+        editor->saveAs(); // the editor closed with the window open
+        REQUIRE (shown() != nullptr);
+        e.reset();
+        juce::MessageManager::getInstance()->runDispatchLoopUntil (50);
+        CHECK (shown() == nullptr);
     }
     folder.getFile().deleteRecursively();
     PluginProcessor::folderForTests = juce::File();
