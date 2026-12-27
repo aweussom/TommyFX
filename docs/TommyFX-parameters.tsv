@@ -56,3 +56,4 @@ peq_4_type	PEQ 4 Type	0	1	0	Shelf | Bell
 peq_4_hz	PEQ 4 Frequency	20	20000	8000	Hz		
 peq_4_db	PEQ 4 Gain	-18	18	0	dB		
 peq_4_q	PEQ 4 Q	0.1	10	0.71			
+mod_sync	Auto-pan Time	0	13	6	Free | 1/16 | 1/8 triplet | 1/8 | 1/8 dotted | 1/4 triplet | 1/4 | 1/4 dotted | 1/2 triplet | 1/2 | 1/2 dotted | 1/1 | 2/1 | 4/1		

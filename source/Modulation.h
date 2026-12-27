@@ -19,6 +19,7 @@ public:
     {
         int type = Chorus;
         double hz = 0.7, depth = 0.45, feedback = 0, mix = 1; // depth, feedback and mix 0..1
+        bool synced = false; // auto-pan in time: its gains glide, so a jump in the song does not click
     };
 
     /** Allocates. */
@@ -37,6 +38,7 @@ public:
         for (auto& l : line_)
             std::fill (l.begin(), l.end(), 0.0f);
         phase_ = 0, at_ = 0, slow_ = 0, fast_ = 0;
+        pan_ = { -1, -1 };
         lp1_ = lp2_ = hp_ = {};
         last_ = env_ = b1_ = b2_ = low1_ = low2_ = {};
         for (auto& a : allpass_)
@@ -44,6 +46,8 @@ public:
         delay_ = { -1, -1 };
     }
     void set (const Settings& s) { s_ = s; }
+    /** The next sample is at this many rounds of the oscillator (the fraction counts). For an auto-pan in time with a song. */
+    void lock (double rounds) { locked_ = rounds - std::floor (rounds); }
 
     void process (float* l, float* r, int n)
     {
@@ -66,6 +70,11 @@ public:
         const double step = s_.hz / rate_, depth = std::clamp (s_.depth, 0.0, 1.0), fb = std::clamp (s_.feedback, 0.0, 0.95), mix = std::clamp (s_.mix, 0.0, 1.0);
         const double glide = 1 - std::exp (-1 / (0.005 * rate_)); // a delay never jumps: 5 ms
         float* io[2] { l, r };
+        if (locked_ >= 0)
+        {
+            phase_ = locked_ - step;
+            locked_ = -1;
+        }
         for (int i = 0; i < n; ++i)
         {
             phase_ += step;
@@ -103,8 +112,13 @@ public:
                     }
                     case Tremolo: y = x * (1 - depth * (0.5 + 0.5 * std::sin (2 * M_PI * phase_))); break;
                     case AutoPan: // the two sides in turn; mix is how far apart
-                        y = x * (1 - depth * (0.5 + 0.5 * std::sin (2 * M_PI * (phase_ + 0.5 * c * mix))));
+                    {
+                        const double g = 1 - depth * (0.5 + 0.5 * std::sin (2 * M_PI * (phase_ + 0.5 * c * mix)));
+                        double& held = pan_[size_t (c)];
+                        held = held < 0 || !s_.synced ? g : held + glide * (g - held);
+                        y = x * held;
                         break;
+                    }
                     default: // wah: the level opens a band pass
                     {
                         const double m = std::abs (x);
@@ -246,10 +260,10 @@ private:
     }
 
     Settings s_;
-    double rate_ = 48000, phase_ = 0, slow_ = 0, fast_ = 0;
+    double rate_ = 48000, phase_ = 0, slow_ = 0, fast_ = 0, locked_ = -1;
     int size_ = 1, at_ = 0, lastType_ = Chorus;
     std::array<std::vector<float>, 2> line_;
-    std::array<double, 2> last_ {}, env_ {}, b1_ {}, b2_ {}, low1_ {}, low2_ {}, delay_ { -1, -1 };
+    std::array<double, 2> last_ {}, env_ {}, b1_ {}, b2_ {}, low1_ {}, low2_ {}, delay_ { -1, -1 }, pan_ { -1, -1 };
     std::array<std::array<double, 6>, 2> allpass_ {};
     std::array<double, 2> lp1_ {}, lp2_ {}, hp_ {};
 };

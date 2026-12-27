@@ -49,6 +49,7 @@ constexpr Place kPlaces[] {
     { ids::modDepth, "Depth", "How far it moves. For the wah: how easily it opens. Juno and Ensemble move as the hardware did; for Dimension it picks the button, 1 to 4.", 2, 1, 2 },
     { ids::modFeedback, "Feedback", "Chorus, flanger and phaser: what comes out goes in again. Stronger, more metallic.", 2, 1, 3 },
     { ids::modMix, "Mix", "How much is heard. For auto-pan: how far apart the two sides go.", 2, 1, 4 },
+    { ids::modSync, "Time", "Auto-pan: one round in a note value at the song's tempo, or Free for the rate in Hz.", 2, 1, 5, true },
     { ids::delayNote, "Time", "A note value at the song's tempo, or Free for the milliseconds.", 3, 1, 0, true },
     { ids::delayMs, "ms", "The time when Time is Free.", 3, 1, 1 },
     { ids::delayFeedback, "Repeats", "How much of each echo comes back.", 3, 1, 2 },
@@ -135,6 +136,10 @@ PluginEditor::PluginEditor (PluginProcessor& p) : AudioProcessorEditor (p), proc
             cell.listAttachment = std::make_unique<State::ComboBoxAttachment> (p.state, place.id, *cell.list);
             if (juce::StringRef (place.id) == juce::StringRef (ids::delayNote))
                 delayNote_ = cell.list.get();
+            if (juce::StringRef (place.id) == juce::StringRef (ids::modType))
+                modType_ = cell.list.get();
+            if (juce::StringRef (place.id) == juce::StringRef (ids::modSync))
+                modSync_ = cell.list.get();
             if (juce::StringRef (place.id) == juce::StringRef (ids::verbType))
                 verbType_ = cell.list.get();
             if (juce::StringRef (place.id) == juce::StringRef (ids::verbPlate))
@@ -152,6 +157,8 @@ PluginEditor::PluginEditor (PluginProcessor& p) : AudioProcessorEditor (p), proc
             cell.knob->setDoubleClickReturnValue (true, parameter->convertFrom0to1 (parameter->getDefaultValue()));
             if (juce::StringRef (place.id) == juce::StringRef (ids::delayMs))
                 delayMs_ = cell.knob.get();
+            if (juce::StringRef (place.id) == juce::StringRef (ids::modRate))
+                modRate_ = cell.knob.get();
         }
     }
     limiter_.setTooltip ("A brickwall limiter, last of all: nothing goes above the ceiling. The sound comes 1.5 ms late while it is on. "
@@ -166,6 +173,9 @@ PluginEditor::PluginEditor (PluginProcessor& p) : AudioProcessorEditor (p), proc
     pingPongAttachment_ = std::make_unique<State::ButtonAttachment> (p.state, ids::delayPingPong, pingPong_);
     if (delayNote_ != nullptr)
         delayNote_->onChange = [this] { showTime(); };
+    for (auto* list : { modType_, modSync_ })
+        if (list != nullptr)
+            list->onChange = [this] { showTime(); };
     if (verbType_ != nullptr)
         verbType_->onChange = [this] { showTime(); };
     preset_.setTooltip ("Presets: the factory's, and your own, saved in %APPDATA%\\TommyFX\\Presets. A star: changed since it was chosen.");
@@ -294,6 +304,14 @@ void PluginEditor::showTime()
         const bool free = delayNote_->getSelectedItemIndex() == 0;
         delayMs_->setEnabled (free);
         delayMs_->setAlpha (free ? 1.0f : 0.35f);
+    }
+    if (modType_ != nullptr && modSync_ != nullptr && modRate_ != nullptr) // the time counts only for auto-pan, and takes the rate's place
+    {
+        const bool pan = modType_->getSelectedItemIndex() == fx::Modulation::AutoPan, synced = pan && modSync_->getSelectedItemIndex() > 0;
+        modSync_->setEnabled (pan);
+        modSync_->setAlpha (pan ? 1.0f : 0.35f);
+        modRate_->setEnabled (!synced);
+        modRate_->setAlpha (synced ? 0.35f : 1.0f);
     }
     if (verbType_ != nullptr && verbPlate_ != nullptr) // the plate list counts only for Plate
     {

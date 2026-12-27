@@ -842,6 +842,85 @@ TEST_CASE ("The tail follows what is on")
     CHECK (std::abs (p.getTailLengthSeconds() - 5.25) < 0.01);
 }
 
+namespace
+{
+/** A host that plays at 120 from a place of its choosing. */
+struct Song : juce::AudioPlayHead
+{
+    double quarters = 0;
+    bool playing = true;
+    juce::Optional<PositionInfo> getPosition() const override
+    {
+        PositionInfo p;
+        p.setBpm (120.0);
+        p.setPpqPosition (quarters);
+        p.setIsPlaying (playing);
+        return p;
+    }
+};
+} // namespace
+
+TEST_CASE ("Auto-pan follows the song: a round a quarter by default, the same at the same place")
+{
+    const double rate = 48000;
+    const auto make = [] (PluginProcessor& p, Song& song) {
+        set (p, ids::modOn, 1);
+        set (p, ids::modType, 4);
+        set (p, ids::modDepth, 100);
+        p.setPlayHead (&song);
+        p.prepareToPlay (48000, 256);
+    };
+    const auto block = [] (PluginProcessor& p) { return run (p, 48000, 256.0 / 48000, sine (1000), 256); };
+    PluginProcessor p, q;
+    Song a, b;
+    make (p, a);
+    make (q, b);
+    CHECK (p.state.getRawParameterValue (ids::modSync)->load() == kPanDefault);
+    // p plays up to the fifth quarter, q jumps straight to it: the same sound
+    for (int i = 0; i < 375; ++i, a.quarters += 256 * 2.0 / rate)
+        block (p);
+    b.quarters = a.quarters;
+    block (q); // the switching-on fade
+    block (p);
+    for (int i = 0; i < 8; ++i)
+    {
+        a.quarters += 256 * 2.0 / rate, b.quarters = a.quarters;
+        const auto x = block (p), y = block (q);
+        for (size_t s = 0; s < x.l.size(); ++s)
+            if (i > 4)
+                REQUIRE (std::abs (x.l[s] - y.l[s]) < 0.002f);
+    }
+    // a quarter at 120 is half a second: left loud, right quiet an eighth of a second in, and the other way round after three
+    a.quarters = 0;
+    Out o;
+    for (int i = 0; i < 188; ++i, a.quarters += 256 * 2.0 / rate)
+    {
+        const auto x = block (p);
+        o.l.insert (o.l.end(), x.l.begin(), x.l.end());
+        o.r.insert (o.r.end(), x.r.begin(), x.r.end());
+    }
+    CHECK (db (o.r, 0.62, 0.63, rate) > db (o.l, 0.62, 0.63, rate) + 20);
+    CHECK (db (o.l, 0.87, 0.88, rate) > db (o.r, 0.87, 0.88, rate) + 20);
+}
+
+TEST_CASE ("A state or a preset from before Auto-pan Time keeps its rate in Hz")
+{
+    PluginProcessor p, q;
+    juce::MemoryBlock m;
+    p.getStateInformation (m);
+    auto xml = juce::AudioProcessor::getXmlFromBinary (m.getData(), int (m.getSize()));
+    REQUIRE (xml != nullptr);
+    for (auto* e = xml->getFirstChildElement(); e != nullptr; e = e->getNextElement())
+        if (e->getStringAttribute ("id") == ids::modSync)
+        {
+            xml->removeChildElement (e, true);
+            break;
+        }
+    juce::AudioProcessor::copyXmlToBinary (*xml, m);
+    q.setStateInformation (m.getData(), int (m.getSize()));
+    CHECK (q.state.getRawParameterValue (ids::modSync)->load() == 0);
+}
+
 TEST_CASE ("The state comes back")
 {
     PluginProcessor p, q;

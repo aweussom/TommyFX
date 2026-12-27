@@ -103,6 +103,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout layout()
     number (ids::peq4Hz, "PEQ 4 Frequency", 20, 20000, 8000, "Hz", 0, 1000);
     number (ids::peq4Db, "PEQ 4 Gain", -18, 18, 0, "dB", 1);
     number (ids::peq4Q, "PEQ 4 Q", 0.1f, 10, 0.71f, "", 2, 1);
+    // the auto-pan in time with the song, unless "Free" (the user, 2026-12-27)
+    choice (ids::modSync, "Auto-pan Time", StringArray (kPanNotes, int (std::size (kPanNotes))), kPanDefault);
     return l;
 }
 } // namespace
@@ -162,6 +164,13 @@ double PluginProcessor::delaySeconds (double bpm) const
     if (note == 0 || bpm <= 0)
         return 0.001 * get (ids::delayMs);
     return juce::jmin (fx::Delay::kLongest, kBeats[note] * 60.0 / bpm);
+}
+
+double PluginProcessor::panBeats() const
+{
+    if (int (std::lround (get (ids::modType))) != fx::Modulation::AutoPan)
+        return 0;
+    return kPanBeats[juce::jlimit (0, int (std::size (kPanBeats)) - 1, int (std::lround (get (ids::modSync))))];
 }
 
 void PluginProcessor::prepareToPlay (double rate, int block)
@@ -257,7 +266,9 @@ void PluginProcessor::apply (double bpm)
     comp_->setParameter (0, 0.01f * get (ids::compAmount));
     comp_->setParameter (1, 0.5f); // its output: as it is
     comp_->setParameter (2, 0.01f * get (ids::compMix));
-    mod_.set ({ int (std::lround (get (ids::modType))), get (ids::modRate), 0.01 * get (ids::modDepth), 0.01 * get (ids::modFeedback), 0.01 * get (ids::modMix) });
+    const double beats = panBeats();
+    mod_.set ({ int (std::lround (get (ids::modType))), beats > 0 ? bpm / 60 / beats : double (get (ids::modRate)), 0.01 * get (ids::modDepth),
+        0.01 * get (ids::modFeedback), 0.01 * get (ids::modMix), beats > 0 });
     delay_.set ({ delaySeconds (bpm), 0.01 * get (ids::delayFeedback), get (ids::delayTone), 0.01 * get (ids::delayMix), on (ids::delayPingPong) });
     verb_.set ({ hallOf (int (std::lround (get (ids::verbType))), int (std::lround (get (ids::verbPlate)))), 0.01 * get (ids::verbLength), 0.001 * get (ids::verbPreDelay), get (ids::verbTone), get (ids::verbLowCut),
         0.01 * get (ids::verbMix) });
@@ -286,12 +297,20 @@ void PluginProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
     if (getTotalNumInputChannels() < 2)
         buffer.copyFrom (1, 0, buffer, 0, 0, n);
     double bpm = kDefaultBpm;
+    juce::Optional<double> quarters; // where in the song the block starts, while the host plays
     if (auto* head = getPlayHead())
         if (const auto position = head->getPosition())
+        {
             if (const auto b = position->getBpm(); b.hasValue() && *b > 20 && *b < 400)
                 bpm = *b;
+            if (position->getIsPlaying())
+                quarters = position->getPpqPosition();
+        }
     bpm_ = bpm;
     apply (bpm);
+    // in time: the same place in the song is the same place in the round, after a jump and in an export too
+    if (const double beats = panBeats(); beats > 0 && quarters.hasValue())
+        mod_.lock (*quarters / beats);
 
     if (bypassed_) // back from the host's bypass: every section starts empty and fades in; the reverb takes up an empty hall
     {
@@ -450,7 +469,13 @@ void PluginProcessor::setStateInformation (const void* data, int size)
         program_ = juce::jlimit (0, getNumPrograms() - 1, int (tree.getProperty ("program", 0)));
         presetName_ = tree.getProperty ("preset", "").toString();
         const juce::ScopedValueSetter<bool> quiet (applying_, true);
+        const bool beforeSync = !tree.getChildWithProperty ("id", ids::modSync).isValid(); // asked first: replaceState adds what is missing
         state.replaceState (tree);
+        if (beforeSync) // saved before it: the rate in Hz, as it sounded
+        {
+            auto* sync = state.getParameter (ids::modSync);
+            sync->setValueNotifyingHost (sync->convertTo0to1 (0));
+        }
         changed_ = bool (tree.getProperty ("preset_changed", presetName_.isNotEmpty()));
     }
 }
@@ -538,6 +563,8 @@ bool PluginProcessor::loadUser (const juce::String& name)
     std::vector<std::pair<juce::String, float>> values;
     for (const auto* e : xml->getChildWithTagNameIterator ("PARAM"))
         values.emplace_back (e->getStringAttribute ("id"), float (e->getDoubleAttribute ("value")));
+    if (std::none_of (values.begin(), values.end(), [] (const auto& v) { return v.first == ids::modSync; }))
+        values.emplace_back (ids::modSync, 0.0f); // saved before it: the rate in Hz, as it sounded
     presetName_ = name;
     applyValues (values);
     return true;

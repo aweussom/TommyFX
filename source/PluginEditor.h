@@ -60,6 +60,8 @@ private:
     std::unique_ptr<juce::ParameterAttachment> ampModel_;
     juce::Slider* delayMs_ = nullptr;
     juce::ComboBox* delayNote_ = nullptr;
+    juce::Slider* modRate_ = nullptr;
+    juce::ComboBox *modType_ = nullptr, *modSync_ = nullptr;
     juce::ComboBox *verbType_ = nullptr, *verbPlate_ = nullptr;
     juce::TextButton preset_;
     std::unique_ptr<juce::AlertWindow> asking_;

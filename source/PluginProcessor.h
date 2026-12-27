@@ -31,11 +31,13 @@ inline constexpr const char *eqOn = "eq_on", *eqLowCut = "eq_low_cut", *eqLowHz 
                             *ampOn = "amp_on", *ampModel = "amp_model", *ampInput = "amp_input", *ampOutput = "amp_output", *dry = "dry",
                             *peqOn = "peq_on", *peq1Type = "peq_1_type", *peq1Hz = "peq_1_hz", *peq1Db = "peq_1_db", *peq1Q = "peq_1_q",
                             *peq2Hz = "peq_2_hz", *peq2Db = "peq_2_db", *peq2Q = "peq_2_q", *peq3Hz = "peq_3_hz", *peq3Db = "peq_3_db", *peq3Q = "peq_3_q",
-                            *peq4Type = "peq_4_type", *peq4Hz = "peq_4_hz", *peq4Db = "peq_4_db", *peq4Q = "peq_4_q";
+                            *peq4Type = "peq_4_type", *peq4Hz = "peq_4_hz", *peq4Db = "peq_4_db", *peq4Q = "peq_4_q",
+                            *modSync = "mod_sync";
 inline constexpr std::array all { eqOn, eqLowCut, eqLowHz, eqLowDb, eqMidHz, eqMidDb, eqMidQ, eqHighHz, eqHighDb, compOn, compAmount, compMix, modOn, modType,
     modRate, modDepth, modFeedback, modMix, delayOn, delayNote, delayMs, delayFeedback, delayTone, delayPingPong, delayMix, verbOn, verbType, verbLength,
     verbPreDelay, verbTone, verbLowCut, verbMix, output, verbPlate, limitOn, limitCeiling, ampOn, ampModel, ampInput, ampOutput, dry,
-    peqOn, peq1Type, peq1Hz, peq1Db, peq1Q, peq2Hz, peq2Db, peq2Q, peq3Hz, peq3Db, peq3Q, peq4Type, peq4Hz, peq4Db, peq4Q };
+    peqOn, peq1Type, peq1Hz, peq1Db, peq1Q, peq2Hz, peq2Db, peq2Q, peq3Hz, peq3Db, peq3Q, peq4Type, peq4Hz, peq4Db, peq4Q,
+    modSync };
 /** Not a control and not in `all`: a meter the plug-in sets as it plays (the limiter's gain reduction, dB), read-only for the host,
     never saved in a project or a preset. Its place is after limit_ceiling, before the host's Bypass. */
 inline constexpr const char* limitReduction = "limit_reduction";
@@ -56,6 +58,12 @@ inline int hallOf (int type, int plate)
 /** The note values of the delay; "Free" uses the milliseconds. Saved in projects: new ones at the end. */
 inline constexpr const char* kNotes[] { "Free", "1/16", "1/8 triplet", "1/8", "1/8 dotted", "1/4 triplet", "1/4", "1/4 dotted", "1/2", "1/2 dotted", "1/1" };
 inline constexpr double kBeats[] { 0, 0.25, 1.0 / 3, 0.5, 0.75, 2.0 / 3, 1, 1.5, 2, 3, 4 };
+
+/** How long one round of the auto-pan takes, in the song's time; "Free" uses the rate in Hz. Saved in projects: new ones at the end. */
+inline constexpr const char* kPanNotes[] { "Free", "1/16", "1/8 triplet", "1/8", "1/8 dotted", "1/4 triplet", "1/4", "1/4 dotted", "1/2 triplet", "1/2",
+    "1/2 dotted", "1/1", "2/1", "4/1" };
+inline constexpr double kPanBeats[] { 0, 0.25, 1.0 / 3, 0.5, 0.75, 2.0 / 3, 1, 1.5, 4.0 / 3, 2, 3, 4, 8, 16 };
+inline constexpr int kPanDefault = 6; // 1/4
 
 /** One amp model the user has: its number (amp_model, saved in projects and presets), its name, its file. */
 struct AmpModel
@@ -133,6 +141,8 @@ public:
     static constexpr double kDefaultBpm = 120;
     /** Seconds of the delay as it is set, at a tempo. */
     double delaySeconds (double bpm) const;
+    /** Quarter notes to one round of the auto-pan as it is set; 0 when the rate in Hz counts. */
+    double panBeats() const;
     std::atomic<double> bpm_ { 120 }; // the last tempo the host gave
 
 private:
