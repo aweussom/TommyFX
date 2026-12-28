@@ -26,6 +26,9 @@
   addresses the host by display name. A test checks it is the plug-in's own; after a change, write it again with `Tests.exe "[.params]"`.
   Its 7th column is the longest tail a section can give, for its on-switch; its 8th says `meter` for a value the plug-in sets and the host
   only shows. The host's 42nd parameter, Bypass, is JUCE's and not in it.
+- `page` ("Page", the tab names) is the window's, not the sound's: a host sets it to ask for a tab, the panel sets it to the tab shown.
+  Not automatable, not in `ids::all`, so never in a preset; stripped from the saved state; left out of the parameter table. Without an
+  asking, the window opens on the tab left open, or on the first section that is on when that one is off.
 - The panel is a tall, narrow strip (the user, 2026-12-18): tabs standing down the left, their names on their side, two columns of
   controls, the output below.
 - Parameter ids name their section before the first underscore (`eq_`, `comp_`, `mod_`, `delay_`, `verb_`, `limit_`, `amp_`) and the section's switch is

@@ -30,7 +30,7 @@ constexpr SectionPlace kSections[] {
                              "It plays after the first equalizer. A band at 0 dB does nothing." },
     { "PEQ 3-4", ids::peqOn, "The parametric equalizer, bands 3 and 4 (both tabs switch it). Band 4 is a high shelf or a bell." },
 };
-static_assert (std::size (kSections) == kTabCount);
+static_assert (std::size (kSections) == kTabCount && std::size (kPages) == kTabCount);
 constexpr Place kPlaces[] {
     { ids::eqLowCut, "Low Cut", "Takes away what is below. 20 Hz is off.", 0, 0, 0 },
     { ids::eqLowHz, "Low Freq", "Where the low shelf starts.", 0, 0, 1 },
@@ -187,7 +187,14 @@ PluginEditor::PluginEditor (PluginProcessor& p) : AudioProcessorEditor (p), proc
     timerCallback();
     startTimerHz (30);
     showTime();
-    open (processor_.page);
+    auto on = [this] (int section) { return processor_.state.getRawParameterValue (kSections[section].on)->load() > 0.5f; };
+    int first = 0;
+    while (first < kTabCount && !on (first))
+        ++first;
+    // the tab left open, unless its section is off and another is on: the window then shows what is at work
+    // the host's own asking goes before both
+    const int asked = processor_.takeAskedPage();
+    open (asked >= 0 ? asked : first < kTabCount && !on (processor_.page) ? first : processor_.page);
     setSize (kContentX + kColumns * kCell + kMargin, kOutputY + kOutputHeight + kMargin);
 }
 
@@ -200,6 +207,8 @@ PluginEditor::~PluginEditor()
 
 void PluginEditor::timerCallback()
 {
+    if (const int asked = processor_.takeAskedPage(); asked >= 0)
+        open (asked);
     const auto text = (processor_.presetName().isEmpty() ? juce::String ("(no preset)") : processor_.presetName())
                       + (processor_.presetChanged() ? " *" : "");
     if (preset_.getButtonText() != text)
@@ -284,7 +293,7 @@ void PluginEditor::saveAs()
 
 void PluginEditor::open (int section)
 {
-    processor_.page = section;
+    processor_.showPage (section);
     for (auto& c : cells_)
     {
         const bool shown = c->section < 0 || c->section == section;

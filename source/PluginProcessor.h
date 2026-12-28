@@ -41,7 +41,13 @@ inline constexpr std::array all { eqOn, eqLowCut, eqLowHz, eqLowDb, eqMidHz, eqM
 /** Not a control and not in `all`: a meter the plug-in sets as it plays (the limiter's gain reduction, dB), read-only for the host,
     never saved in a project or a preset. Its place is after limit_ceiling, before the host's Bypass. */
 inline constexpr const char* limitReduction = "limit_reduction";
+/** Not a control of the sound either: the tab the window shows (kPages), for a host that lists the effects itself to ask for one.
+    Not automatable, never saved in a project or a preset, not in the parameter table. */
+inline constexpr const char* page = "page";
 } // namespace ids
+
+/** The panel's tabs, the values of ids::page: new ones at the end. */
+inline constexpr const char* kPages[] { "EQ", "COMP", "MOD", "DELAY", "REVERB", "AMP", "PEQ 1-2", "PEQ 3-4" };
 
 /** The reverb types on the panel, and the three plates behind "Plate". Saved in projects: new ones at the end. */
 inline constexpr const char* kReverbTypes[] { "Cathedral", "Guitar Hall", "Verbity", "Wood Room", "Plate", "Space" };
@@ -113,6 +119,9 @@ public:
 
     juce::AudioProcessorValueTreeState state;
     int page = 0; // the tab open on the panel, while the plug-in lives; not saved
+    void showPage (int tab); // the panel's: the tab it opened, told to the host through ids::page
+    /** The tab the host has asked for through ids::page since the last call; -1 when none. */
+    int takeAskedPage() { return pageAsked_.exchange (false) ? page_->getIndex() : -1; }
 
     /** The user's presets: one file each in %APPDATA%/TommyFX/Presets, named after the preset. */
     static juce::File userFolder();
@@ -149,7 +158,9 @@ private:
     // a user who takes hold of a section's control switches the section on; automation and a host's own settings do not (they make no gesture)
     void parameterValueChanged (int index, float) override
     {
-        if (!applying_ && index != reductionIndex_) // the meter moves by itself
+        if (index == pageIndex_) // which tab is shown: not a setting
+            pageAsked_ = pageAsked_ || (!applying_ && !showing_);
+        else if (!applying_ && index != reductionIndex_) // the meter moves by itself
             changed_ = true;
     }
     void applyValues (const std::vector<std::pair<juce::String, float>>& values); // every control: these, the rest to their defaults
@@ -173,6 +184,9 @@ private:
     std::atomic<bool> latencyOn_ { false }; // the latency the host was told is the limiter's
     juce::RangedAudioParameter* reduction_ = nullptr; // the meter: ids::limitReduction
     int reductionIndex_ = -1;
+    juce::AudioParameterChoice* page_ = nullptr; // ids::page
+    int pageIndex_ = -1;
+    std::atomic<bool> pageAsked_ { false }, showing_ { false };
     float reductionDb_ = 0;                            // as shown: up at once, down at kMeterFall
     std::atomic<float> shownReduction_ { 0 };         // for the panel
     void meter (int samples);                          // after each block: the limiter's reduction to the meter

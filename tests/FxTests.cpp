@@ -1071,6 +1071,8 @@ juce::String parameterTable()
     {
         auto* q = dynamic_cast<juce::RangedAudioParameter*> (parameter);
         REQUIRE (q != nullptr);
+        if (q->getParameterID() == ids::page) // the window's: a host's rack makes no control of it
+            continue;
         const auto range = q->getNormalisableRange();
         juce::String values = q->getLabel();
         if (auto* c = dynamic_cast<juce::AudioParameterChoice*> (q))
@@ -1188,6 +1190,42 @@ TEST_CASE ("The preset is kept with the project; a control moved afterwards is m
 }
 
 // The window stayed on the screen after both buttons, dead: we own it, and ending its modal state does not hide it.
+TEST_CASE ("The window opens on a section that is on, else on the tab left open")
+{
+    juce::ScopedJuceInitialiser_GUI gui;
+    PluginProcessor p;
+    auto opened = [&] { std::unique_ptr<juce::AudioProcessorEditor> e (p.createEditor()); return p.page; };
+    CHECK (opened() == 0); // nothing on
+    p.state.getParameter (ids::modOn)->setValueNotifyingHost (1.0f);
+    CHECK (opened() == 2); // MOD, not the EQ that is off
+    p.state.getParameter (ids::eqOn)->setValueNotifyingHost (1.0f);
+    CHECK (opened() == 2); // the tab left open is on: it stays
+    p.page = 4;
+    CHECK (opened() == 0); // REVERB is off: the first that is on
+}
+
+TEST_CASE ("A host asks for a tab with Page; it is no setting and is not saved")
+{
+    juce::ScopedJuceInitialiser_GUI gui;
+    PluginProcessor p;
+    p.state.getParameter (ids::modOn)->setValueNotifyingHost (1.0f);
+    p.chooseFactory (0);
+    auto* page = p.state.getParameter (ids::page);
+    CHECK_FALSE (page->isAutomatable());
+    auto ask = [&] (int tab) { page->setValueNotifyingHost (page->convertTo0to1 (float (tab))); };
+    ask (3); // DELAY, though it may be off
+    CHECK_FALSE (p.presetChanged());
+    juce::MemoryBlock saved;
+    p.getStateInformation (saved);
+    CHECK_FALSE (PluginProcessor::getXmlFromBinary (saved.getData(), int (saved.getSize()))->toString().contains ("\"page\""));
+    p.setStateInformation (saved.getData(), int (saved.getSize()));
+    std::unique_ptr<juce::AudioProcessorEditor> e (p.createEditor());
+    CHECK (p.page == 3);
+    CHECK (p.takeAskedPage() == -1); // taken
+    ask (4);
+    CHECK (p.takeAskedPage() == 4); // what an open window reads on its timer
+}
+
 TEST_CASE ("The Save preset window goes away at Save and at Cancel; Save keeps the settings under the name, Cancel nothing")
 {
     juce::TemporaryFile folder;

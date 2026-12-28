@@ -105,6 +105,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout layout()
     number (ids::peq4Q, "PEQ 4 Q", 0.1f, 10, 0.71f, "", 2, 1);
     // the auto-pan in time with the song, unless "Free" (the user, 2026-12-27)
     choice (ids::modSync, "Auto-pan Time", StringArray (kPanNotes, int (std::size (kPanNotes))), kPanDefault);
+    l.add (std::make_unique<AudioParameterChoice> (ParameterID { ids::page, 1 }, "Page", StringArray (kPages, int (std::size (kPages))), 0,
+        AudioParameterChoiceAttributes().withAutomatable (false)));
     return l;
 }
 } // namespace
@@ -117,6 +119,8 @@ PluginProcessor::PluginProcessor()
         raw_[i] = state.getRawParameterValue (ids::all[i]);
     reduction_ = state.getParameter (ids::limitReduction);
     reductionIndex_ = reduction_->getParameterIndex();
+    page_ = dynamic_cast<juce::AudioParameterChoice*> (state.getParameter (ids::page));
+    pageIndex_ = page_->getParameterIndex();
     for (auto* parameter : getParameters())
         parameter->addListener (this);
     ampThread_ = std::thread ([this] {
@@ -453,6 +457,7 @@ void PluginProcessor::getStateInformation (juce::MemoryBlock& dest)
 {
     auto tree = state.copyState();
     tree.removeChild (tree.getChildWithProperty ("id", ids::limitReduction), nullptr); // a meter, not a setting
+    tree.removeChild (tree.getChildWithProperty ("id", ids::page), nullptr);       // the window's, not the sound's
     tree.setProperty ("program", program_, nullptr);
     tree.setProperty ("preset", presetName_, nullptr);
     tree.setProperty ("preset_changed", changed_.load(), nullptr);
@@ -470,7 +475,9 @@ void PluginProcessor::setStateInformation (const void* data, int size)
         presetName_ = tree.getProperty ("preset", "").toString();
         const juce::ScopedValueSetter<bool> quiet (applying_, true);
         const bool beforeSync = !tree.getChildWithProperty ("id", ids::modSync).isValid(); // asked first: replaceState adds what is missing
+        const int asked = page_->getIndex();
         state.replaceState (tree);
+        *page_ = asked; // a project says nothing about the window
         if (beforeSync) // saved before it: the rate in Hz, as it sounded
         {
             auto* sync = state.getParameter (ids::modSync);
@@ -478,6 +485,14 @@ void PluginProcessor::setStateInformation (const void* data, int size)
         }
         changed_ = bool (tree.getProperty ("preset_changed", presetName_.isNotEmpty()));
     }
+}
+
+void PluginProcessor::showPage (int tab)
+{
+    page = tab;
+    showing_ = true; // so that this is not taken for the host's asking
+    *page_ = tab;
+    showing_ = false;
 }
 
 void PluginProcessor::applyValues (const std::vector<std::pair<juce::String, float>>& values)
