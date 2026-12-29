@@ -16,3 +16,7 @@ TommyFX as a whole is under the GNU General Public License, version 3 or later (
   Roland's names, used only to say what is imitated.
 - Look: [ToneWerk](https://github.com/Michi71/ToneWerk) by Michi71 (GPL-3.0-or-later). Framework: [JUCE](https://juce.com) (AGPLv3). Font:
   [Inter](https://github.com/rsms/inter) by Rasmus Andersson (SIL Open Font License 1.1).
+
+## Web Audio (branch webaudio, for comparison)
+
+From Chromium (BSD 3-clause, Copyright (C) 2010-2011 Google Inc.), third_party/blink/renderer/platform/audio: the level normalisation of reverb.cc (source/WebConvolver.h); the convolution itself is JUCE's.

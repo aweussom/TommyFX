@@ -50,7 +50,7 @@ target_sources(Effect INTERFACE source/PluginProcessor.cpp source/PluginEditor.c
 target_include_directories(Effect INTERFACE source "${TOMMY_COMMON}/source")
 target_compile_options(Effect INTERFACE /utf-8 /Zc:__cplusplus /Zc:preprocessor /bigobj /arch:AVX2)
 target_compile_definitions(Effect INTERFACE _USE_MATH_DEFINES NOMINMAX JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
-target_link_libraries(Effect INTERFACE airwindows nam TommyAssets juce::juce_audio_utils juce::juce_audio_processors juce::juce_gui_basics
+target_link_libraries(Effect INTERFACE airwindows nam TommyAssets juce::juce_audio_utils juce::juce_dsp juce::juce_audio_processors juce::juce_gui_basics
   juce::juce_recommended_config_flags)
 target_link_libraries(TommyFX PRIVATE Effect)
 # the parameter table for hosts that build their own panel (JJazzLab): Contents/Resources, beside moduleinfo.json; copied on every build

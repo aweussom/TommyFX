@@ -32,12 +32,12 @@ inline constexpr const char *eqOn = "eq_on", *eqLowCut = "eq_low_cut", *eqLowHz 
                             *peqOn = "peq_on", *peq1Type = "peq_1_type", *peq1Hz = "peq_1_hz", *peq1Db = "peq_1_db", *peq1Q = "peq_1_q",
                             *peq2Hz = "peq_2_hz", *peq2Db = "peq_2_db", *peq2Q = "peq_2_q", *peq3Hz = "peq_3_hz", *peq3Db = "peq_3_db", *peq3Q = "peq_3_q",
                             *peq4Type = "peq_4_type", *peq4Hz = "peq_4_hz", *peq4Db = "peq_4_db", *peq4Q = "peq_4_q",
-                            *modSync = "mod_sync";
+                            *modSync = "mod_sync", *verbImpulse = "verb_impulse"; // the convolver's: 0 generated, else a WAV of the user's
 inline constexpr std::array all { eqOn, eqLowCut, eqLowHz, eqLowDb, eqMidHz, eqMidDb, eqMidQ, eqHighHz, eqHighDb, compOn, compAmount, compMix, modOn, modType,
     modRate, modDepth, modFeedback, modMix, delayOn, delayNote, delayMs, delayFeedback, delayTone, delayPingPong, delayMix, verbOn, verbType, verbLength,
     verbPreDelay, verbTone, verbLowCut, verbMix, output, verbPlate, limitOn, limitCeiling, ampOn, ampModel, ampInput, ampOutput, dry,
     peqOn, peq1Type, peq1Hz, peq1Db, peq1Q, peq2Hz, peq2Db, peq2Q, peq3Hz, peq3Db, peq3Q, peq4Type, peq4Hz, peq4Db, peq4Q,
-    modSync };
+    modSync, verbImpulse };
 /** Not a control and not in `all`: a meter the plug-in sets as it plays (the limiter's gain reduction, dB), read-only for the host,
     never saved in a project or a preset. Its place is after limit_ceiling, before the host's Bypass. */
 inline constexpr const char* limitReduction = "limit_reduction";
@@ -50,7 +50,7 @@ inline constexpr const char* page = "page";
 inline constexpr const char* kPages[] { "EQ", "COMP", "MOD", "DELAY", "REVERB", "AMP", "PEQ 1-2", "PEQ 3-4" };
 
 /** The reverb types on the panel, and the three plates behind "Plate". Saved in projects: new ones at the end. */
-inline constexpr const char* kReverbTypes[] { "Cathedral", "Guitar Hall", "Verbity", "Wood Room", "Plate", "Space" };
+inline constexpr const char* kReverbTypes[] { "Cathedral", "Guitar Hall", "Verbity", "Wood Room", "Plate", "Space", "Web Audio" };
 inline constexpr int kPlateType = 4; // the type whose plate list counts
 inline constexpr const char* kPlates[] { "Short (A)", "Soft (240)", "Big (140)" };
 /** Which of fx::Reverb's eight a type and a plate mean. */
@@ -58,7 +58,7 @@ inline int hallOf (int type, int plate)
 {
     constexpr int halls[] { fx::Reverb::Cathedral, fx::Reverb::GuitarHall, fx::Reverb::Verbity, fx::Reverb::WoodRoom };
     constexpr int plates[] { fx::Reverb::PlateA, fx::Reverb::Plate240, fx::Reverb::Plate140 };
-    return type < kPlateType ? halls[std::max (type, 0)] : type == kPlateType ? plates[std::clamp (plate, 0, 2)] : fx::Reverb::Space;
+    return type < kPlateType ? halls[std::max (type, 0)] : type == kPlateType ? plates[std::clamp (plate, 0, 2)] : type == kPlateType + 1 ? fx::Reverb::Space : fx::Reverb::WebAudio;
 }
 
 /** The note values of the delay; "Free" uses the milliseconds. Saved in projects: new ones at the end. */

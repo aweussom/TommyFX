@@ -63,6 +63,8 @@ private:
     juce::Slider* modRate_ = nullptr;
     juce::ComboBox *modType_ = nullptr, *modSync_ = nullptr;
     juce::ComboBox *verbType_ = nullptr, *verbPlate_ = nullptr;
+    juce::ComboBox* verbImpulse_ = nullptr; // the convolver's, in the plate list's place
+    std::unique_ptr<juce::ParameterAttachment> impulse_;
     juce::TextButton preset_;
     std::unique_ptr<juce::AlertWindow> asking_;
     juce::TooltipWindow tips_ { this };

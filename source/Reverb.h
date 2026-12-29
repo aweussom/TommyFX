@@ -9,6 +9,7 @@
 
 #include "Airwindows.h"
 #include "Eq.h"
+#include "WebConvolver.h"
 
 #include <algorithm>
 #include <array>
@@ -22,10 +23,10 @@ class Reverb
 {
 public:
     // saved in projects: new ones at the end
-    enum Type { Cathedral, GuitarHall, Verbity, Plate140, Plate240, PlateA, WoodRoom, Space };
-    static constexpr int kTypes = 8;
+    enum Type { Cathedral, GuitarHall, Verbity, Plate140, Plate240, PlateA, WoodRoom, Space, WebAudio };
+    static constexpr int kTypes = 9;
     static constexpr const char* kNames[] { "Cathedral (kCathedral5)", "Guitar Hall (kGuitarHall2)", "Verbity (Verbity2)", "Plate 140 (kPlate140)",
-        "Plate 240 (kPlate240)", "Plate A (kPlateA)", "Wood Room (kWoodRoom)", "Space (Galactic3)" };
+        "Plate 240 (kPlate240)", "Plate A (kPlateA)", "Wood Room (kWoodRoom)", "Space (Galactic3)", "Web Audio (convolver)" };
     static constexpr double kLongestPreDelay = 0.25;
     /** Seconds it may still sound after the input stops, at most: for a host that cuts at the end. */
     static double tailOf (int type) { return kTable[size_t (std::clamp (type, 0, int (kTable.size()) - 1))].tail + kLongestPreDelay; }
@@ -43,6 +44,20 @@ public:
         for (int type = 0; type < kTypes; ++type)
             empty_[size_t (type)] = remake (type);
     }
+
+    /** The convolver's impulses are read or made here: allocates. now: before playing starts. */
+    void update (bool now)
+    {
+        if (! chosen_)
+            return;
+        for (int k = 0; k < 2; ++k)
+        {
+            auto& c = static_cast<WebConvolver&> (*verbs_[size_t (WebAudio * 2 + k)]);
+            c.setImpulse (impulse_);
+            c.update (now);
+        }
+    }
+    void setImpulse (int number) { impulse_ = number; }
 
     /** Allocates. */
     void prepare (double rate, int block)
@@ -77,6 +92,7 @@ public:
     }
     void set (const Settings& s, bool always = false)
     {
+        chosen_ = s.type == WebAudio;
         if (always || s.lowCutHz != made_.lowCutHz)
             lowCut_.lowCut (rate_, std::clamp (s.lowCutHz, 10.0, 0.45 * rate_));
         if (always || s.toneHz != made_.toneHz)
@@ -242,6 +258,7 @@ private:
         { 6, 0, { 0.4f, 0.5f, 0.25f, 0.5f, 0.75f, 1.0f }, 1.12, 1, 10 }, // kWoodRoom: as kCathedral5
         // Galactic3: Replace (1 - length; at 0 it lets nothing in, silent: length stops at 0.8), Brightness, Detune (0.05: more drifts the pitch, "wobbly" on a pad), Derez, Bigness, Dry/Wet
         { 6, 0, { 0.6f, 0.5f, 0.05f, 1.0f, 1.0f, 1.0f }, 2.2, 0.8, 52, true },
+        { 1, 0, { 0, 0, 0, 0, 0, 0 }, 2.2, 1, 10 }, // the convolver: its length; 2.2 over the node's own level, as loud as the others; a WAV up to 10 s
     } };
 
     /** The type's settings into one slot. */
@@ -264,6 +281,7 @@ private:
             case Plate240: return aw::copy_kPlate240 (to, from);
             case PlateA: return aw::copy_kPlateA (to, from);
             case Space: return aw::copy_Galactic3 (to, from);
+            case WebAudio: return static_cast<WebConvolver&> (to).reset();
             default: return aw::copy_kWoodRoom (to, from);
         }
     }
@@ -278,11 +296,14 @@ private:
             case Plate240: return aw::make_kPlate240();
             case PlateA: return aw::make_kPlateA();
             case Space: return aw::make_Galactic3();
+            case WebAudio: return std::make_unique<WebConvolver>();
             default: return aw::make_kWoodRoom();
         }
     }
 
     Settings s_, made_;
+    std::atomic<int> impulse_ { 0 };
+    std::atomic<bool> chosen_ { false }; // the convolver is the type set
     double rate_ = 48000;
     int size_ = 1, at_ = 0;
     std::array<std::unique_ptr<AudioEffect>, kSlots> verbs_;

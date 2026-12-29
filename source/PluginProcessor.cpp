@@ -107,6 +107,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout layout()
     choice (ids::modSync, "Auto-pan Time", StringArray (kPanNotes, int (std::size (kPanNotes))), kPanDefault);
     l.add (std::make_unique<AudioParameterChoice> (ParameterID { ids::page, 1 }, "Page", StringArray (kPages, int (std::size (kPages))), 0,
         AudioParameterChoiceAttributes().withAutomatable (false)));
+    l.add (std::make_unique<AudioParameterInt> (ParameterID { ids::verbImpulse, 1 }, "Reverb Impulse", 0, 999, 0));
     return l;
 }
 } // namespace
@@ -128,6 +129,10 @@ PluginProcessor::PluginProcessor()
         {
             amp_.collect();
             loadAmp();
+            {
+                const std::scoped_lock lock (ampLock_);
+                verb_.update (false);
+            }
             std::this_thread::sleep_for (std::chrono::milliseconds (50));
         }
     });
@@ -188,10 +193,17 @@ void PluginProcessor::prepareToPlay (double rate, int block)
     comp_->setSampleRate (float (rate));
     mod_.prepare (rate);
     delay_.prepare (rate);
-    verb_.prepare (rate, kChunk);
+    {
+        const std::scoped_lock lock (ampLock_); // the thread that reads impulses must not meet halls being made
+        verb_.prepare (rate, kChunk);
+    }
     out_.reset (rate, 0.02);
     apply (kDefaultBpm);
     out_.setCurrentAndTargetValue (out_.getTargetValue());
+    {
+        const std::scoped_lock lock (ampLock_);
+        verb_.update (true);
+    }
     limit_.prepare (rate);
     limit_.setCeiling (get (ids::limitCeiling));
     limitFade_ = on (ids::limitOn) ? 1.0f : 0.0f;
@@ -274,6 +286,7 @@ void PluginProcessor::apply (double bpm)
     mod_.set ({ int (std::lround (get (ids::modType))), beats > 0 ? bpm / 60 / beats : double (get (ids::modRate)), 0.01 * get (ids::modDepth),
         0.01 * get (ids::modFeedback), 0.01 * get (ids::modMix), beats > 0 });
     delay_.set ({ delaySeconds (bpm), 0.01 * get (ids::delayFeedback), get (ids::delayTone), 0.01 * get (ids::delayMix), on (ids::delayPingPong) });
+    verb_.setImpulse (int (std::lround (get (ids::verbImpulse))));
     verb_.set ({ hallOf (int (std::lround (get (ids::verbType))), int (std::lround (get (ids::verbPlate)))), 0.01 * get (ids::verbLength), 0.001 * get (ids::verbPreDelay), get (ids::verbTone), get (ids::verbLowCut),
         0.01 * get (ids::verbMix) });
     out_.setTargetValue (juce::Decibels::decibelsToGain (get (ids::output)));

@@ -57,6 +57,7 @@ constexpr Place kPlaces[] {
     { ids::delayMix, "Level", "How loud the echoes are. The sound itself stays.", 3, 1, 4 },
     { ids::verbType, "Type", "Which hall, room or plate.", 4, 2, 0, true },
     { ids::verbPlate, "Plate", "Which plate: short, soft and dark, or big.", 4, 2, 1, true },
+    { ids::verbImpulse, "Impulse", "What the Web Audio convolver plays: generated noise dying away, or a WAV of yours in %APPDATA%\\TommyFX\\Reverbs.", 4, 2, 1, true },
     { ids::verbLength, "Length", "How long it rings.", 4, 2, 2 },
     { ids::verbPreDelay, "Pre-Delay", "Time before the hall starts. Keeps the sound itself clear.", 4, 2, 3 },
     { ids::verbTone, "Tone", "Takes the top off the hall.", 4, 2, 4 },
@@ -126,6 +127,26 @@ PluginEditor::PluginEditor (PluginProcessor& p) : AudioProcessorEditor (p), proc
                     ampModel_->setValueAsCompleteGesture (float (list->getSelectedId() - 1));
             };
             ampModel_->sendInitialUpdate();
+        }
+        else if (juce::StringRef (place.id) == juce::StringRef (ids::verbImpulse)) // in the plate list's place, for Web Audio
+        {
+            cell.list = std::make_unique<juce::ComboBox>();
+            cell.list->addItem ("Generated", 1);
+            const auto files = fx::WebConvolver::files();
+            for (int i = 0; i < files.size(); ++i)
+                cell.list->addItem (files[i].getFileNameWithoutExtension(), i + 2);
+            cell.list->setTooltip (place.help);
+            addChildComponent (*cell.list);
+            auto* list = cell.list.get();
+            impulse_ = std::make_unique<juce::ParameterAttachment> (*parameter, [list] (float v) {
+                list->setSelectedId (int (std::lround (v)) + 1, juce::dontSendNotification);
+            });
+            list->onChange = [this, list] {
+                if (list->getSelectedId() > 0)
+                    impulse_->setValueAsCompleteGesture (float (list->getSelectedId() - 1));
+            };
+            impulse_->sendInitialUpdate();
+            verbImpulse_ = list;
         }
         else if (place.list)
         {
@@ -303,7 +324,7 @@ void PluginEditor::open (int section)
             c->list->setVisible (shown);
     }
     pingPong_.setVisible (section == 3);
-    repaint();
+    showTime();
 }
 
 void PluginEditor::showTime()
@@ -328,6 +349,13 @@ void PluginEditor::showTime()
         verbPlate_->setEnabled (plate);
         verbPlate_->setAlpha (plate ? 1.0f : 0.35f);
     }
+    if (verbType_ != nullptr && verbPlate_ != nullptr && verbImpulse_ != nullptr)
+    {
+        const bool web = verbType_->getSelectedItemIndex() == kPlateType + 2, shown = processor_.page == 4;
+        verbImpulse_->setVisible (shown && web);
+        verbPlate_->setVisible (shown && !web);
+    }
+    repaint(); // the cell's name
 }
 
 void PluginEditor::resized()
@@ -404,7 +432,7 @@ void PluginEditor::paint (juce::Graphics& g)
     g.setFont (juce::FontOptions (13.5f));
     for (auto& c : cells_)
     {
-        if (c->section >= 0 && c->section != processor_.page)
+        if ((c->section >= 0 && c->section != processor_.page) || (c->list != nullptr && !c->list->isVisible()))
             continue;
         if (c->knob != nullptr)
         {

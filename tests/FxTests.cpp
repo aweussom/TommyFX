@@ -921,6 +921,56 @@ TEST_CASE ("A state or a preset from before Auto-pan Time keeps its rate in Hz")
     CHECK (q.state.getRawParameterValue (ids::modSync)->load() == 0);
 }
 
+TEST_CASE ("The Web Audio reverb: a generated impulse rings for its length, a WAV of the user's plays as it is")
+{
+    juce::TemporaryFile dir;
+    dir.getFile().createDirectory();
+    fx::WebConvolver::folderForTests = dir.getFile();
+    { // an impulse that is one echo, 100 ms late
+        juce::AudioBuffer<float> one (1, 9600);
+        one.clear();
+        one.setSample (0, 4800, 0.5f);
+        juce::WavAudioFormat wav;
+        std::unique_ptr<juce::OutputStream> out = dir.getFile().getChildFile ("echo.wav").createOutputStream();
+        auto writer = wav.createWriterFor (out, juce::AudioFormatWriterOptions {}.withSampleRate (48000).withNumChannels (1).withBitsPerSample (24));
+        REQUIRE (writer != nullptr);
+        writer->writeFromAudioSampleBuffer (one, 0, one.getNumSamples());
+    }
+    for (const int impulse : { 0, 1 })
+    {
+        PluginProcessor p;
+        set (p, ids::verbOn, 1);
+        set (p, ids::verbType, 6);
+        set (p, ids::verbImpulse, float (impulse));
+        set (p, ids::verbLength, 40);
+        set (p, ids::verbMix, 100);
+        set (p, ids::dry, 0);
+        p.prepareToPlay (48000, 512);
+        juce::AudioBuffer<float> all (2, 48000 * 3);
+        all.clear();
+        all.setSample (0, 0, 0.8f), all.setSample (1, 0, 0.8f);
+        juce::MidiBuffer midi;
+        for (int at = 0; at + 512 <= all.getNumSamples(); at += 512)
+        {
+            juce::AudioBuffer<float> block (all.getArrayOfWritePointers(), 2, at, 512);
+            p.processBlock (block, midi);
+        }
+        INFO ("impulse " << impulse);
+        if (impulse == 0)
+        {
+            CHECK (all.getMagnitude (0, 4800, 24000) > 1e-4f);      // ringing
+            CHECK (all.getMagnitude (0, 96000, 48000 - 512) < 1e-6f); // 1.7 s long: over after 2 s
+        }
+        else
+        {
+            CHECK (all.getMagnitude (0, 4700, 300) > 1e-5f);
+            CHECK (all.getMagnitude (0, 9000, 48000) < 1e-6f);
+        }
+    }
+    fx::WebConvolver::folderForTests = juce::File();
+    dir.getFile().deleteRecursively();
+}
+
 TEST_CASE ("The state comes back")
 {
     PluginProcessor p, q;
