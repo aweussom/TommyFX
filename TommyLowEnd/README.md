@@ -1,4 +1,4 @@
-# TommyLowEnd
+# Wlowend
 
 A VST3 effect for Windows 11, for a bass track: its low end shaped, evened out, and making room for the kick drum.
 
@@ -23,4 +23,4 @@ ones come last. `duck_reduction` is a meter: what the ducker takes now, read-onl
 
 ## Licence
 
-Part of TommyFX's repository: GPL-3.0-or-later (`../LICENSE`). PurestSquish: MIT (`../engine/airwindows/LICENSE`). See `../CREDITS.md`.
+Part of Wfx's repository: GPL-3.0-or-later (`../LICENSE`). PurestSquish: MIT (`../engine/airwindows/LICENSE`). See `../CREDITS.md`.

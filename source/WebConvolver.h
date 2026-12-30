@@ -21,7 +21,7 @@ public:
     {
         if (folderForTests != juce::File())
             return folderForTests;
-        return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory).getChildFile ("TommyFX").getChildFile ("Reverbs");
+        return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory).getChildFile ("Wfx").getChildFile ("Reverbs");
     }
     /** The user's impulses, by name: number 1 is the first. */
     static juce::Array<juce::File> files()

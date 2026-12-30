@@ -41,7 +41,7 @@ set(NAM_EXAMPLES "${nam_SOURCE_DIR}/example_models")
 
 juce_add_binary_data(TommyAssets SOURCES "${TOMMY_COMMON}/assets/fonts/Inter-Regular.ttf"
   "${TOMMY_COMMON}/assets/fonts/Inter-Medium.ttf" "${TOMMY_COMMON}/assets/fonts/Inter-SemiBold.ttf")
-juce_add_plugin(TommyFX PRODUCT_NAME "TommyFX" COMPANY_NAME "Aweussom" BUNDLE_ID "com.aweussom.TommyFX"
+juce_add_plugin(TommyFX PRODUCT_NAME "Wfx" COMPANY_NAME "Aweussom" BUNDLE_ID "com.aweussom.TommyFX"
   PLUGIN_MANUFACTURER_CODE Awsm PLUGIN_CODE TmFx FORMATS VST3 VST3_CATEGORIES Fx
   IS_SYNTH FALSE NEEDS_MIDI_INPUT FALSE NEEDS_MIDI_OUTPUT FALSE IS_MIDI_EFFECT FALSE EDITOR_WANTS_KEYBOARD_FOCUS FALSE COPY_PLUGIN_AFTER_BUILD FALSE)
 
@@ -55,11 +55,11 @@ target_link_libraries(Effect INTERFACE airwindows nam TommyAssets juce::juce_aud
 target_link_libraries(TommyFX PRIVATE Effect)
 # the parameter table for hosts that build their own panel (JJazzLab): Contents/Resources, beside moduleinfo.json; copied on every build
 add_custom_target(parameter_table ALL
-  COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/TommyFX_artefacts/$<CONFIG>/VST3/TommyFX.vst3/Contents/Resources"
+  COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/TommyFX_artefacts/$<CONFIG>/VST3/Wfx.vst3/Contents/Resources"
   COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/docs/TommyFX-parameters.tsv"
-    "${CMAKE_CURRENT_BINARY_DIR}/TommyFX_artefacts/$<CONFIG>/VST3/TommyFX.vst3/Contents/Resources/"
+    "${CMAKE_CURRENT_BINARY_DIR}/TommyFX_artefacts/$<CONFIG>/VST3/Wfx.vst3/Contents/Resources/Wfx-parameters.tsv"
   COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/docs/TommyFX-presets.tsv"
-    "${CMAKE_CURRENT_BINARY_DIR}/TommyFX_artefacts/$<CONFIG>/VST3/TommyFX.vst3/Contents/Resources/" VERBATIM)
+    "${CMAKE_CURRENT_BINARY_DIR}/TommyFX_artefacts/$<CONFIG>/VST3/Wfx.vst3/Contents/Resources/Wfx-presets.tsv" VERBATIM)
 add_dependencies(TommyFX_VST3 parameter_table)
 # The NAM objects again, straight into the plug-in: juce_add_plugin puts Effect's sources into a static library (TommyFX), and the
 # linker takes from it only what something refers to. Nothing refers to container.obj, whose static initializer registers
@@ -71,4 +71,4 @@ FetchContent_Declare(Catch2 GIT_REPOSITORY https://github.com/catchorg/Catch2.gi
 FetchContent_MakeAvailable(Catch2)
 add_executable(Tests tests/FxTests.cpp "${TOMMY_COMMON}/tests/Main.cpp")
 target_link_libraries(Tests PRIVATE Effect Catch2::Catch2)
-target_compile_definitions(Tests PRIVATE NAM_EXAMPLES="${NAM_EXAMPLES}" JucePlugin_Name="TommyFX" JUCE_STANDALONE_APPLICATION=0 JUCE_MODAL_LOOPS_PERMITTED=1)
+target_compile_definitions(Tests PRIVATE NAM_EXAMPLES="${NAM_EXAMPLES}" JucePlugin_Name="Wfx" JUCE_STANDALONE_APPLICATION=0 JUCE_MODAL_LOOPS_PERMITTED=1)

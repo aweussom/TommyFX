@@ -17,7 +17,7 @@ target_include_directories(airwindows PUBLIC ../engine/shim ../engine/airwindows
 
 juce_add_binary_data(TommyAssets SOURCES "${TOMMY_COMMON}/assets/fonts/Inter-Regular.ttf"
   "${TOMMY_COMMON}/assets/fonts/Inter-Medium.ttf" "${TOMMY_COMMON}/assets/fonts/Inter-SemiBold.ttf")
-juce_add_plugin(TommyLowEnd PRODUCT_NAME "TommyLowEnd" COMPANY_NAME "Aweussom" BUNDLE_ID "com.aweussom.TommyLowEnd"
+juce_add_plugin(TommyLowEnd PRODUCT_NAME "Wlowend" COMPANY_NAME "Aweussom" BUNDLE_ID "com.aweussom.TommyLowEnd"
   PLUGIN_MANUFACTURER_CODE Awsm PLUGIN_CODE TmLe FORMATS VST3 VST3_CATEGORIES Fx Dynamics
   IS_SYNTH FALSE NEEDS_MIDI_INPUT FALSE NEEDS_MIDI_OUTPUT FALSE IS_MIDI_EFFECT FALSE EDITOR_WANTS_KEYBOARD_FOCUS FALSE COPY_PLUGIN_AFTER_BUILD FALSE)
 
@@ -31,9 +31,9 @@ target_link_libraries(Effect INTERFACE airwindows TommyAssets juce::juce_audio_u
 target_link_libraries(TommyLowEnd PRIVATE Effect)
 # the parameter table for hosts that build their own panel (JJazzLab): Contents/Resources, beside moduleinfo.json; copied on every build
 add_custom_target(parameter_table ALL
-  COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/TommyLowEnd_artefacts/$<CONFIG>/VST3/TommyLowEnd.vst3/Contents/Resources"
+  COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/TommyLowEnd_artefacts/$<CONFIG>/VST3/Wlowend.vst3/Contents/Resources"
   COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/docs/TommyLowEnd-parameters.tsv"
-    "${CMAKE_CURRENT_BINARY_DIR}/TommyLowEnd_artefacts/$<CONFIG>/VST3/TommyLowEnd.vst3/Contents/Resources/"
+    "${CMAKE_CURRENT_BINARY_DIR}/TommyLowEnd_artefacts/$<CONFIG>/VST3/Wlowend.vst3/Contents/Resources/Wlowend-parameters.tsv"
   VERBATIM)
 add_dependencies(TommyLowEnd_VST3 parameter_table)
 
@@ -42,4 +42,4 @@ FetchContent_Declare(Catch2 GIT_REPOSITORY https://github.com/catchorg/Catch2.gi
 FetchContent_MakeAvailable(Catch2)
 add_executable(Tests tests/LowEndTests.cpp "${TOMMY_COMMON}/tests/Main.cpp")
 target_link_libraries(Tests PRIVATE Effect Catch2::Catch2)
-target_compile_definitions(Tests PRIVATE JucePlugin_Name="TommyLowEnd" JUCE_STANDALONE_APPLICATION=0 JUCE_MODAL_LOOPS_PERMITTED=1)
+target_compile_definitions(Tests PRIVATE JucePlugin_Name="Wlowend" JUCE_STANDALONE_APPLICATION=0 JUCE_MODAL_LOOPS_PERMITTED=1)

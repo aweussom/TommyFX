@@ -1,7 +1,7 @@
-# TommyFX
+# Wfx
 
-**[Download TommyFX for Windows (TommyFX-Setup.exe, 4 MB)](https://github.com/aweussom/TommyFX/releases/latest/download/TommyFX-Setup.exe)**,
-or [all the Tommy instruments at once](https://github.com/aweussom/TommyCommon/releases/latest/download/TommyInstruments-Setup.exe) (a small installer that lets you tick the ones you want and fetches them).
+**[Download Wfx for Windows (TommyFX-Setup.exe, 4 MB)](https://github.com/aweussom/Wfx/releases/latest/download/TommyFX-Setup.exe)**,
+or [all the W instruments at once](https://github.com/aweussom/Wcommon/releases/latest/download/TommyInstruments-Setup.exe) (a small installer that lets you tick the ones you want and fetches them).
 Windows 10 or 11, 64-bit; it installs the VST3 plug-in where every host looks for it. Windows may say the installer is from an
 unknown publisher (it is not code-signed): click *More info*, then *Run anyway*. Uninstall it under *Settings > Apps*.
 
@@ -30,7 +30,7 @@ The table of its parameters is in the plug-in (`Contents/Resources/TommyFX-param
   every value is in the plug-in, `Contents/Resources/TommyFX-presets.tsv`.
 - **Take hold of a control and its section switches on.** Automation and settings a host makes on its own (a style, say) do not: they switch
   on what they want themselves.
-- **Delay** and **reverb** add to the sound; their **Level** is how loud the echoes or the hall are, and the sound itself stays. Put TommyFX on
+- **Delay** and **reverb** add to the sound; their **Level** is how loud the echoes or the hall are, and the sound itself stays. Put Wfx on
   the track itself, not on a send.
 - **The reverb's low cut** starts at 200 Hz, so a bass drum stays out of the hall.
 - The seven halls are evened out to about the same loudness at the same Level (within 1.5 dB at 40 % length).
@@ -44,7 +44,7 @@ The table of its parameters is in the plug-in (`Contents/Resources/TommyFX-param
   The thin bar beside Ceiling shows how much it turns the sound down (full at 12 dB); a host can read the same as
   `limit_reduction`, a read-only meter that is never saved.
 
-- **The amp** plays models you have, not ones that come with TommyFX: put `.nam` files (or `.wav` cabinet impulse responses) in
+- **The amp** plays models you have, not ones that come with Wfx: put `.nam` files (or `.wav` cabinet impulse responses) in
   `%APPDATA%\TommyFX\Amps` with a list, `amps.tsv`, a line each: a number, a tab, a name, a tab, the file name. The number is what a
   project or preset stores, so keep a number for its model. NAM models can be trained from a recording of any amp
   ([how](https://neural-amp-modeler.readthedocs.io)). It is mono: the two sides are mixed and come out of the model on both. Without a
@@ -57,7 +57,7 @@ The table of its parameters is in the plug-in (`Contents/Resources/TommyFX-param
 
 Load, everything on: 1.4 to 1.9 % of one core (Ryzen 9 5950X, 48 kHz, blocks of 256, 2026-12-18).
 
-## TommyLowEnd
+## Wlowend
 
 A second plug-in in this repository, `TommyLowEnd/`: for a bass track, its low end shaped (a shelf and a bell), evened out (Airwindows
 PurestSquish) and ducked under the kick drum, which it hears from the drum track on its side input. See `TommyLowEnd/README.md`.

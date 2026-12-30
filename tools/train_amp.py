@@ -8,7 +8,7 @@ The takes folder holds the standard NAM input.wav (v3.0.0) and one
 so every model is trained with latency 0 (--latency auto lets the trainer find it from the markers). thru-output*.wav (the dry chain) is skipped.
 
 Each model is written to <amps>/<msb>-<lsb>-<name>.nam (default amps folder:
-%APPDATA%/TommyFX/Amps, the one TommyFX reads). amps.tsv there keeps its numbers: a
+%APPDATA%/Wfx/Amps, the one TommyFX reads). amps.tsv there keeps its numbers: a
 model already listed keeps its number, a new one gets the next free number, because
 hosts store the number (amp_model) and must find the same model next year.
 A model whose .nam exists is not trained again. Results go to <amps>/train-log.tsv.
@@ -50,7 +50,7 @@ def write_tsv(path, rows):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("takes", type=Path)
-    ap.add_argument("--amps", type=Path, default=Path(os.environ.get("APPDATA", ".")) / "TommyFX" / "Amps")
+    ap.add_argument("--amps", type=Path, default=Path(os.environ.get("APPDATA", ".")) / "Wfx" / "Amps")
     ap.add_argument("--epochs", type=int, default=100)
     ap.add_argument("--only", default="", help="train only takes whose name contains this")
     ap.add_argument("--latency", default="0", help="samples, or auto: the trainer finds it from input.wav's markers")
@@ -64,7 +64,7 @@ def main():
     store = "PythonSoftwareFoundation" in str(Path(sys.base_prefix)) or "WindowsApps" in str(Path(sys.base_prefix))
     if store and appdata.parts and args.amps.resolve().is_relative_to(appdata):
         sys.exit(f"this Python is the Store's: what it writes under {appdata} goes to its package folder instead. Give --amps a folder "
-                 "outside AppData and copy the .nam files and amps.tsv to %APPDATA%/TommyFX/Amps afterwards.")
+                 "outside AppData and copy the .nam files and amps.tsv to %APPDATA%/Wfx/Amps afterwards.")
 
     from nam.train.core import train  # slow import: after the arguments are known
 

@@ -111,7 +111,7 @@ void PluginEditor::paint (juce::Graphics& g)
     g.fillAll (background);
     g.setColour (text);
     g.setFont (juce::FontOptions (22.0f, juce::Font::bold));
-    g.drawText ("TOMMYLOWEND", kMargin, 10, 260, 26, juce::Justification::centredLeft);
+    g.drawText ("WLOWEND", kMargin, 10, 260, 26, juce::Justification::centredLeft);
     for (const auto& b : boxes_)
     {
         g.setColour (panel);

@@ -24,7 +24,7 @@ constexpr SectionPlace kSections[] {
     { "MODULATION", ids::modOn, "Chorus, flanger, phaser, tremolo, auto-pan, a wah that opens with the level, or a famous chorus: Juno, Dimension, Ensemble.", "MOD" },
     { "DELAY", ids::delayOn, "Echoes in time with the song. Each repeat is darker than the last." },
     { "REVERB", ids::verbOn, "Halls, a room and three plates by Airwindows. The low cut keeps the bass drum out." },
-    { "AMP", ids::ampOn, "A guitar amp, pedal or cabinet: a Neural Amp Modeler model of your own, from %APPDATA%\\TommyFX\\Amps. It plays first, before "
+    { "AMP", ids::ampOn, "A guitar amp, pedal or cabinet: a Neural Amp Modeler model of your own, from %APPDATA%\\Wfx\\Amps. It plays first, before "
                           "the equalizer. Without a model the sound goes through." },
     { "PEQ 1-2", ids::peqOn, "The parametric equalizer, bands 1 and 2 (both tabs switch it): over the whole range, 20 Hz to 20 kHz. Band 1 is a low shelf or a bell. "
                              "It plays after the first equalizer. A band at 0 dB does nothing." },
@@ -57,13 +57,13 @@ constexpr Place kPlaces[] {
     { ids::delayMix, "Level", "How loud the echoes are. The sound itself stays.", 3, 1, 4 },
     { ids::verbType, "Type", "Which hall, room or plate.", 4, 2, 0, true },
     { ids::verbPlate, "Plate", "Which plate: short, soft and dark, or big.", 4, 2, 1, true },
-    { ids::verbImpulse, "Impulse", "What the Web Audio convolver plays: generated noise dying away, or a WAV of yours in %APPDATA%\\TommyFX\\Reverbs.", 4, 2, 1, true },
+    { ids::verbImpulse, "Impulse", "What the Web Audio convolver plays: generated noise dying away, or a WAV of yours in %APPDATA%\\Wfx\\Reverbs.", 4, 2, 1, true },
     { ids::verbLength, "Length", "How long it rings.", 4, 2, 2 },
     { ids::verbPreDelay, "Pre-Delay", "Time before the hall starts. Keeps the sound itself clear.", 4, 2, 3 },
     { ids::verbTone, "Tone", "Takes the top off the hall.", 4, 2, 4 },
     { ids::verbLowCut, "Low Cut", "Keeps the bass out of the hall. 200 Hz keeps a bass drum dry.", 4, 2, 5 },
     { ids::verbMix, "Level", "How loud the hall is. The sound itself stays.", 4, 2, 6 },
-    { ids::ampModel, "Model", "Which of your amp models: the names in amps.tsv in %APPDATA%\\TommyFX\\Amps.", 5, 3, 0, true },
+    { ids::ampModel, "Model", "Which of your amp models: the names in amps.tsv in %APPDATA%\\Wfx\\Amps.", 5, 3, 0, true },
     { ids::ampInput, "Input", "How hard the amp is driven: more is dirtier.", 5, 3, 2 },
     { ids::ampOutput, "Output", "The amp's level out.", 5, 3, 3 },
     { ids::peq1Type, "1 Type", "Band 1: a low shelf (all below the frequency) or a bell (around it).", 6, 0, 0, true },
@@ -199,7 +199,7 @@ PluginEditor::PluginEditor (PluginProcessor& p) : AudioProcessorEditor (p), proc
             list->onChange = [this] { showTime(); };
     if (verbType_ != nullptr)
         verbType_->onChange = [this] { showTime(); };
-    preset_.setTooltip ("Presets: the factory's, and your own, saved in %APPDATA%\\TommyFX\\Presets. A star: changed since it was chosen.");
+    preset_.setTooltip ("Presets: the factory's, and your own, saved in %APPDATA%\\Wfx\\Presets. A star: changed since it was chosen.");
     preset_.onClick = [this] { presetMenu(); };
     addAndMakeVisible (preset_);
     meterTip_.setTooltip ("How much the limiter turns the sound down, now: 0 to 12 dB, from the top. It falls 20 dB a second.");
@@ -387,7 +387,7 @@ void PluginEditor::paint (juce::Graphics& g)
     g.fillAll (background);
     g.setColour (text);
     g.setFont (juce::FontOptions (22.0f, juce::Font::bold));
-    g.drawText ("TOMMYFX", kMargin, 10, 140, 26, juce::Justification::centredLeft);
+    g.drawText ("WFX", kMargin, 10, 140, 26, juce::Justification::centredLeft);
     g.setColour (dim);
     g.setFont (juce::FontOptions (12.0f));
     g.drawText ("one track", getWidth() - kMargin - 100, 10, 100, 26, juce::Justification::centredRight);

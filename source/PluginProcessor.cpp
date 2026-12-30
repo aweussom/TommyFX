@@ -5,7 +5,6 @@
 
 #include "PluginEditor.h"
 
-
 // TOMMYFX_LOG=1 in the host's environment: what the amp does, line by line, to %TEMP%\TommyFX.log. For finding out what a host
 // gives the plug-in (JJazzLab's, 2026-12-21); a line costs a file write, so the audio thread writes one only when something changes.
 static void ampLog (const juce::String& line)
@@ -219,7 +218,7 @@ juce::File PluginProcessor::ampFolder()
 {
     if (ampFolderForTests != juce::File())
         return ampFolderForTests;
-    return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory).getChildFile ("TommyFX").getChildFile ("Amps");
+    return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory).getChildFile ("Wfx").getChildFile ("Amps");
 }
 
 std::vector<AmpModel> PluginProcessor::ampModels()
@@ -551,7 +550,7 @@ juce::File PluginProcessor::userFolder()
 {
     if (folderForTests != juce::File())
         return folderForTests;
-    return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory).getChildFile ("TommyFX").getChildFile ("Presets");
+    return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory).getChildFile ("Wfx").getChildFile ("Presets");
 }
 
 juce::StringArray PluginProcessor::userPresets()
